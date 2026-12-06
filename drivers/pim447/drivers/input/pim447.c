@@ -94,7 +94,15 @@ struct pim447_data {
      * stays set and the work handler retries until it lands. */
     uint8_t led[4];
     bool led_pending;
+    /* Consecutive failed motion reads; see PIM447_RECOVER_AFTER_ERRORS. */
+    uint8_t read_errors;
 };
+
+/* If the nRF resets mid-transfer (flashing, reset button) while the PIM447
+ * stays powered, the chip can be left holding SDA low and every transfer
+ * fails from then on. Clock the bus free at init and after this many failed
+ * reads in a row (~0.3 s at the default poll interval). */
+#define PIM447_RECOVER_AFTER_ERRORS 20
 
 static inline uint32_t approx_magnitude(int32_t x, int32_t y)
 {
@@ -383,6 +391,16 @@ static void pim447_work_handler(struct k_work *work)
         }
     } else {
         ret = pim447_read_motion(dev, &motion);
+        if (ret < 0) {
+            if (++data->read_errors >= PIM447_RECOVER_AFTER_ERRORS) {
+                LOG_WRN("%d failed reads, recovering I2C bus", data->read_errors);
+                (void)i2c_recover_bus(cfg->i2c.bus);
+                data->read_errors = 0;
+                data->led_pending = true; /* chip may have reset too */
+            }
+        } else {
+            data->read_errors = 0;
+        }
         if (ret == 0) {
             int16_t dx_raw, dy_raw;
             pim447_raw_delta(&motion, &dx_raw, &dy_raw);
@@ -418,6 +436,9 @@ static int pim447_init(const struct device *dev)
 
     data->dev = dev;
     data->prev_btn_state = false;
+
+    /* Free the bus in case the chip was left mid-transfer by our last reset. */
+    (void)i2c_recover_bus(cfg->i2c.bus);
 
     /* LED starts off; the status indicator (CONFIG_PIM447_STATUS_LED) sets
      * the colour. No boot-time write here: the chip is often not up yet. */
