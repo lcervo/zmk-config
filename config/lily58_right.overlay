@@ -1,0 +1,35 @@
+/*
+ * Lily58 right (peripheral): Pimoroni PIM447 trackball wired into the old
+ * nice!view header. Those holes carry the nice!nano's I2C bus
+ * (SI = SDA = P0.17, SCLK = SCL = P0.20); INT is not wired, so the driver polls.
+ */
+
+&pro_micro_i2c {
+    status = "okay";
+
+    trackball: trackball@a {
+        compatible = "pimoroni,pim447";
+        reg = <0x0a>;
+        poll-interval-ms = <15>;
+        /*
+         * If the pointer moves the wrong way, uncomment what fixes it:
+         * swap-xy;
+         * invert-x;
+         * invert-y;
+         */
+    };
+};
+
+/ {
+    split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        /* Must match the node of the same name and reg in lily58_left.overlay. */
+        trackball_split: trackball_split@0 {
+            compatible = "zmk,input-split";
+            reg = <0>;
+            device = <&trackball>;
+        };
+    };
+};

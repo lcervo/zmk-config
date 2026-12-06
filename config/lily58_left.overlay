@@ -1,0 +1,22 @@
+/*
+ * Lily58 left (central): receives the PIM447 trackball on the right half
+ * through the split link and turns it into mouse movement and clicks.
+ */
+
+/ {
+    split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        /* Must match the node of the same name and reg in lily58_right.overlay. */
+        trackball_split: trackball_split@0 {
+            compatible = "zmk,input-split";
+            reg = <0>;
+        };
+    };
+
+    trackball_listener: trackball_listener {
+        compatible = "zmk,input-listener";
+        device = <&trackball_split>;
+    };
+};

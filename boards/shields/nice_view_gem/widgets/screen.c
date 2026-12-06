@@ -17,6 +17,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/keymap.h>
 #include <zmk/usb.h>
 #include <zmk/wpm.h>
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+#include <zmk/split/bluetooth/central.h>
+#endif
 
 #include "battery.h"
 #include "layer.h"
@@ -103,6 +106,55 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_battery_state_changed);
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 #endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
+
+/**
+ * Peripheral battery status (the other half, relayed over the split link)
+ **/
+
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+
+struct peripheral_battery_state {
+    uint8_t level;
+    bool known;
+};
+
+static void set_peripheral_battery_status(struct zmk_widget_screen *widget,
+                                          struct peripheral_battery_state state) {
+    widget->state.peripheral_battery = state.level;
+    widget->state.peripheral_battery_known = state.known;
+
+    draw_top(widget->obj, widget->cbuf, &widget->state);
+}
+
+static void peripheral_battery_update_cb(struct peripheral_battery_state state) {
+    struct zmk_widget_screen *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        set_peripheral_battery_status(widget, state);
+    }
+}
+
+static struct peripheral_battery_state peripheral_battery_get_state(const zmk_event_t *eh) {
+    const struct zmk_peripheral_battery_state_changed *ev =
+        as_zmk_peripheral_battery_state_changed(eh);
+
+    if (ev != NULL) {
+        return (struct peripheral_battery_state){.level = ev->state_of_charge, .known = true};
+    }
+
+    // Initial draw: the central starts at 0 until the peripheral reports, so treat 0 as unknown.
+    uint8_t level = 0;
+    if (zmk_split_get_peripheral_battery_level(0, &level) != 0) {
+        level = 0;
+    }
+    return (struct peripheral_battery_state){.level = level, .known = level > 0};
+}
+
+ZMK_DISPLAY_WIDGET_LISTENER(widget_peripheral_battery_status, struct peripheral_battery_state,
+                            peripheral_battery_update_cb, peripheral_battery_get_state);
+
+ZMK_SUBSCRIPTION(widget_peripheral_battery_status, zmk_peripheral_battery_state_changed);
+
+#endif /* IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING) */
 
 /**
  * Layer status
@@ -218,6 +270,9 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
 
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+    widget_peripheral_battery_status_init();
+#endif
     widget_layer_status_init();
     widget_output_status_init();
     widget_wpm_status_init();

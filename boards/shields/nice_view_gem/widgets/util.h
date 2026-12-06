@@ -26,6 +26,11 @@ struct status_state {
     uint8_t layer_index;
     const char *layer_label;
     uint8_t wpm[10];
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+    // Battery of the peripheral half, relayed over the split link.
+    uint8_t peripheral_battery;
+    bool peripheral_battery_known;
+#endif
 #else
     bool connected;
 #endif
