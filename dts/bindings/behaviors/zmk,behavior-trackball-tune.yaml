@@ -1,0 +1,8 @@
+description: |
+  Changes the speed/acceleration of the zmk,input-processor-trackball-tune
+  processor. Parameter: TB_SPD_UP, TB_SPD_DN, TB_ACC_UP, TB_ACC_DN, TB_RESET
+  from <dt-bindings/trackball_tune.h>.
+
+compatible: "zmk,behavior-trackball-tune"
+
+include: one_param.yaml

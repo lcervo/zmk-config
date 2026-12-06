@@ -1,7 +1,8 @@
 build:
-  # PIM447 trackball driver, vendored in drivers/pim447 (see its README).
-  cmake: drivers/pim447
-  kconfig: drivers/pim447/Kconfig
+  # Code in this repo: the vendored PIM447 driver (drivers/pim447) and the
+  # adjustable trackball speed (src/trackball_tune.c). See CMakeLists.txt.
+  cmake: .
+  kconfig: Kconfig
   settings:
     board_root: .
-    dts_root: drivers/pim447
+    dts_root: .

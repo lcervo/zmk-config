@@ -3,6 +3,10 @@
  * through the split link and turns it into mouse movement and clicks.
  */
 
+#include <input/processors.dtsi>
+#include <dt-bindings/zmk/input_transform.h>
+#include <dt-bindings/lily58_layers.h>
+
 / {
     split_inputs {
         #address-cells = <1>;
@@ -18,5 +22,27 @@
     trackball_listener: trackball_listener {
         compatible = "zmk,input-listener";
         device = <&trackball_split>;
+
+        /* Speed and acceleration adjustable with the &tbt keys (keymap, Fn layer). */
+        input-processors = <&tb_tune 1 1>;
+
+        /*
+         * Layer overrides: the first one whose layer is active wins and
+         * replaces the processors above.
+         */
+
+        /* Hold Fn: the ball scrolls. Roll down = page down; 2 ticks per notch. */
+        scroll {
+            layers = <FN>;
+            input-processors = <&zip_xy_to_scroll_mapper
+                                &zip_scroll_transform INPUT_TRANSFORM_Y_INVERT
+                                &zip_scroll_scaler 1 2>;
+        };
+
+        /* Precision layer (toggle Fn+V): a quarter of the tuned speed. */
+        precision {
+            layers = <PRECISION>;
+            input-processors = <&tb_tune 1 4>;
+        };
     };
 };

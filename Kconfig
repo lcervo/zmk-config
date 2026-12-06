@@ -1,0 +1,13 @@
+# Kconfig for this zmk-config's Zephyr module (see zephyr/module.yml).
+
+rsource "drivers/pim447/Kconfig"
+
+config ZMK_TRACKBALL_TUNE
+    bool "Trackball speed adjustable from the keyboard"
+    default y
+    depends on DT_HAS_ZMK_INPUT_PROCESSOR_TRACKBALL_TUNE_ENABLED
+    depends on ZMK_POINTING
+    help
+      Input processor that scales trackball movement by a speed and an
+      acceleration that &tbt keys change at runtime; values are saved.
+      See src/trackball_tune.c.

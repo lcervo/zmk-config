@@ -1,0 +1,38 @@
+description: |
+  Scales relative X/Y movement by a speed and an acceleration that can be
+  changed at runtime with the &tbt behavior (values are saved to flash).
+
+    out = in * (speed + accel * (|in| - 1)^2) / 16 * param1 / param2
+
+  speed and accel are in sixteenths (speed 96 = 6x). Fractions carry over
+  between events, so slow movement stays smooth. Use param1/param2 for a
+  fixed ratio on top, e.g. <&tb_tune 1 4> for a quarter-speed precision mode.
+
+compatible: "zmk,input-processor-trackball-tune"
+
+include: ip_two_param.yaml
+
+properties:
+  default-speed:
+    type: int
+    default: 96
+    description: Speed after a reset, in 1/16ths (96 = 6x).
+  speed-step:
+    type: int
+    default: 16
+  min-speed:
+    type: int
+    default: 8
+  max-speed:
+    type: int
+    default: 320
+  default-accel:
+    type: int
+    default: 4
+    description: Acceleration after a reset, in 1/16ths per (counts - 1)^2.
+  accel-step:
+    type: int
+    default: 2
+  max-accel:
+    type: int
+    default: 64

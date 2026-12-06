@@ -3,8 +3,25 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/ext_power.h>  // Add this for display toggle
+#include <dt-bindings/trackball_tune.h>
+#include <dt-bindings/lily58_layers.h>  // FN, PRECISION (shared with lily58_left.overlay)
 
 / {
+    // Trackball speed, adjustable with the &tbt keys on the Function layer
+    // (values are saved). Used by the listener in lily58_left.overlay.
+    tb_tune: trackball_tune_processor {
+        compatible = "zmk,input-processor-trackball-tune";
+        #input-processor-cells = <2>;
+    };
+
+    behaviors {
+        tbt: trackball_tune {
+            compatible = "zmk,behavior-trackball-tune";
+            #binding-cells = <1>;
+            display-name = "Trackball Speed";
+        };
+    };
+
     macros {
         pwd: pwd {
             compatible = "zmk,behavior-macro";
@@ -24,7 +41,7 @@
 &kp TAB    &kp Q   &kp W   &kp E     &kp R   &kp T                             &kp Y     &kp U   &kp I      &kp O    &kp P     &kp BSPC
 &kp LSHFT  &kp A   &kp S   &kp D     &kp F   &kp G                             &kp H     &kp J   &kp K      &kp L    &kp SEMI  &kp SQT
 &kp LCTRL  &kp Z   &kp X   &kp C     &kp V   &kp B     &kp LBKT     &kp RBKT   &kp N     &kp M   &kp COMMA  &kp DOT  &kp FSLH  &kp DEL
-                           &kp LGUI  &mo 1   &kp LALT  &kp ENTER    &kp SPACE  &kp RALT  &mo 1   &kp LGUI
+                           &kp LGUI  &mo FN   &kp LALT  &kp ENTER    &kp SPACE  &kp RALT  &mo FN   &kp LGUI
             >;
         };
 
@@ -32,10 +49,23 @@
             display-name = "Function";
             bindings = <
 &kp GRAVE      &kp F1         &kp F2         &kp F3  &kp F4  &kp F5                                        &kp F6  &kp F7    &kp F8    &kp F9     &kp F10            &kp EQUAL
-&trans         &kp F11        &kp F12        &trans  &trans  &bt BT_CLR_ALL                                &trans  &kp HOME  &kp UP    &kp END    &kp PAGE_UP        &trans
-&trans  &bt BT_DISC 0  &bt BT_DISC 1  &bt BT_DISC 2  &trans  &trans                                        &trans  &kp LEFT  &kp DOWN  &kp RIGHT  &kp PAGE_DOWN      &kp NUHS
-&trans   &bt BT_SEL 0   &bt BT_SEL 1   &bt BT_SEL 2  &trans  &pwd            &ext_power EP_TOG    &ext_power EP_TOG  &trans  &trans    &trans    &trans     &kp NUBS       &trans
+&tbt TB_RESET  &kp F11        &kp F12        &tbt TB_SPD_DN  &tbt TB_SPD_UP  &bt BT_CLR_ALL                                &trans  &kp HOME  &kp UP    &kp END    &kp PAGE_UP        &trans
+&trans  &bt BT_DISC 0  &bt BT_DISC 1  &bt BT_DISC 2  &tbt TB_ACC_DN  &tbt TB_ACC_UP                                        &trans  &kp LEFT  &kp DOWN  &kp RIGHT  &kp PAGE_DOWN      &kp NUHS
+&trans   &bt BT_SEL 0   &bt BT_SEL 1   &bt BT_SEL 2  &tog PRECISION  &pwd            &ext_power EP_TOG    &ext_power EP_TOG  &trans  &trans    &trans    &trans     &kp NUBS       &trans
                                              &studio_unlock  &trans  &trans          &trans    &trans  &trans  &trans     &studio_unlock
+            >;
+        };
+
+        layer_precision {
+            // Toggled with Fn+V: trackball at a quarter of the tuned speed.
+            // Transparent, so typing is unchanged; the screen shows the name.
+            display-name = "Precision";
+            bindings = <
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
+                     &trans &trans &trans &trans          &trans &trans &trans &trans
             >;
         };
 

@@ -23,17 +23,13 @@
         poll-interval-ms = <15>;
 
         /*
-         * Speed. The ball gives only a few counts per roll, so:
-         *   base-scale: multiplier in 1/16ths for every movement (96 = 6x).
-         *   accel-divisor / accel-exponent: above accel-divisor counts per
-         *   read, add (counts - divisor)^exponent sixteenths on top, so
-         *   flicks travel far and slow rolls stay precise.
-         * Too fast overall: lower base-scale. Flicks too wild: raise
-         * accel-divisor or set accel-exponent to 1.
+         * Send raw ticks: speed and acceleration are applied on the left
+         * half (&tb_tune, adjustable from the keyboard). jitter-threshold 0
+         * so a single tick moves the pointer instead of waiting for a second.
          */
-        base-scale = <96>;
-        accel-divisor = <2>;
-        accel-exponent = <2>;
+        base-scale = <16>;
+        accel-exponent = <0>;
+        jitter-threshold = <0>;
 
         /*
          * If the pointer moves the wrong way, uncomment what fixes it:
