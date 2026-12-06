@@ -12,6 +12,13 @@ menuconfig PIM447
 
 if PIM447
 
+config PIM447_STATUS_LED
+    bool "Show battery state on the trackball LED"
+    default y
+    help
+      Dim white normally, orange at 20% or less, red blinking at 10% or
+      less (fast at 5%). See drivers/input/pim447_status.c.
+
 module = PIM447
 module-str = pim447
 source "subsys/logging/Kconfig.template.log_config"

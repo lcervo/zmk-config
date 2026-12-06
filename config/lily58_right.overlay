@@ -21,6 +21,20 @@
         compatible = "pimoroni,pim447";
         reg = <0x0a>;
         poll-interval-ms = <15>;
+
+        /*
+         * Speed. The ball gives only a few counts per roll, so:
+         *   base-scale: multiplier in 1/16ths for every movement (48 = 3x).
+         *   accel-divisor / accel-exponent: above accel-divisor counts per
+         *   read, add (counts - divisor)^exponent sixteenths on top, so
+         *   flicks travel far and slow rolls stay precise.
+         * Too fast overall: lower base-scale. Flicks too wild: raise
+         * accel-divisor or set accel-exponent to 1.
+         */
+        base-scale = <48>;
+        accel-divisor = <4>;
+        accel-exponent = <2>;
+
         /*
          * If the pointer moves the wrong way, uncomment what fixes it:
          * swap-xy;

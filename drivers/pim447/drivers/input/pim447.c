@@ -89,6 +89,11 @@ struct pim447_data {
      * see pim447_finalize_delta(). */
     int32_t residual_dx;
     int32_t residual_dy;
+    /* Last colour asked for via pim447_set_led(). If writing it failed (the
+     * chip boots slower than we do, so early writes are lost), led_pending
+     * stays set and the work handler retries until it lands. */
+    uint8_t led[4];
+    bool led_pending;
 };
 
 static inline uint32_t approx_magnitude(int32_t x, int32_t y)
@@ -169,12 +174,31 @@ static int pim447_read_motion(const struct device *dev, struct pim447_motion_dat
     return 0;
 }
 
-int pim447_set_led(const struct device *dev, uint8_t r, uint8_t g, uint8_t b, uint8_t w)
+static int pim447_write_led(const struct device *dev)
 {
     const struct pim447_config *cfg = dev->config;
-    uint8_t buf[5] = { PIM447_REG_LED_RED, r, g, b, w };
+    struct pim447_data *data = dev->data;
+    uint8_t buf[5] = { PIM447_REG_LED_RED, data->led[0], data->led[1], data->led[2], data->led[3] };
 
-    return i2c_write_dt(&cfg->i2c, buf, sizeof(buf));
+    int ret = i2c_write_dt(&cfg->i2c, buf, sizeof(buf));
+    data->led_pending = (ret < 0);
+    return ret;
+}
+
+int pim447_set_led(const struct device *dev, uint8_t r, uint8_t g, uint8_t b, uint8_t w)
+{
+    struct pim447_data *data = dev->data;
+
+    data->led[0] = r;
+    data->led[1] = g;
+    data->led[2] = b;
+    data->led[3] = w;
+
+    int ret = pim447_write_led(dev);
+    if (ret < 0) {
+        LOG_DBG("LED write failed (%d), will retry", ret);
+    }
+    return ret;
 }
 
 /* The PIM447 does not drive its INT pin on motion/button activity unless the
@@ -313,6 +337,10 @@ static void pim447_work_handler(struct k_work *work)
     struct pim447_motion_data motion;
     int ret;
 
+    if (data->led_pending) {
+        pim447_write_led(dev);
+    }
+
     if (cfg->has_int_gpio) {
         /* Edge-triggered: if new motion re-asserts INT while we are reading,
          * the line never returns high and the next falling edge never comes,
@@ -391,13 +419,8 @@ static int pim447_init(const struct device *dev)
     data->dev = dev;
     data->prev_btn_state = false;
 
-    /* Bright green canary: this is a pure I2C write. If the LED lights at
-     * boot, the I2C bus is acking and the problem is downstream (reads/INT).
-     * If it stays dark, I2C is not getting through - check wiring/address. */
-    ret = pim447_set_led(dev, 0, 60, 0, 0);
-    if (ret < 0) {
-        LOG_WRN("Failed to set initial LED: %d (continuing anyway)", ret);
-    }
+    /* LED starts off; the status indicator (CONFIG_PIM447_STATUS_LED) sets
+     * the colour. No boot-time write here: the chip is often not up yet. */
 
     /* Flush any stale data buffered on the chip. */
     struct pim447_motion_data dummy;
