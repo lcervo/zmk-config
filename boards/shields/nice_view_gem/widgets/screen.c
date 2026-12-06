@@ -18,7 +18,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/usb.h>
 #include <zmk/wpm.h>
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
-#include <zmk/split/bluetooth/central.h>
+#include <zmk/split/central.h>
 #endif
 
 #include "battery.h"
@@ -143,7 +143,7 @@ static struct peripheral_battery_state peripheral_battery_get_state(const zmk_ev
 
     // Initial draw: the central starts at 0 until the peripheral reports, so treat 0 as unknown.
     uint8_t level = 0;
-    if (zmk_split_get_peripheral_battery_level(0, &level) != 0) {
+    if (zmk_split_central_get_peripheral_battery_level(0, &level) != 0) {
         level = 0;
     }
     return (struct peripheral_battery_state){.level = level, .known = level > 0};
