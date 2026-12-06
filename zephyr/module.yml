@@ -1,3 +1,7 @@
 build:
+  # PIM447 trackball driver, vendored in drivers/pim447 (see its README).
+  cmake: drivers/pim447
+  kconfig: drivers/pim447/Kconfig
   settings:
     board_root: .
+    dts_root: drivers/pim447
