@@ -10,3 +10,7 @@
 #define TB_ACC_UP 2
 #define TB_ACC_DN 3
 #define TB_RESET 4
+
+/* Trackball LED modes for the &tb_led behavior (set automatically, not for keys). */
+#define TB_LED_NORMAL 0
+#define TB_LED_PRECISION 1

@@ -8,17 +8,15 @@
  * an unobtrusive status indicator that's visible even when underglow is
  * turned off.
  *
- * Current indicators (Phase 1, peripheral-local only):
+ * Indicators:
  *
- *   Battery > 20%      | dim white solid    | normal idle
- *   Battery 11-20%     | orange solid       | low battery, charge soon
+ *   Normal             | blue solid         |
+ *   Precision layer on | green solid        | set by the central via &tb_led
  *   Battery 6-10%      | red, slow blink    | critical, charge now
  *   Battery <= 5%      | red, fast blink    | dead soon
  *
- * Future indicators (Phase 2, requires central->peripheral data forwarding):
- *   BLE host disconnected
- *   Caps lock active
- *   Layer change
+ * Battery warnings win over the mode colour. Above 10% the left screen's R
+ * row shows the right half's battery instead.
  *
  * The indicator does NOT interfere with the trackball driver itself. The
  * driver's polling and movement logic continues to work normally; we only
@@ -29,22 +27,24 @@
 #include <zephyr/device.h>
 #include <zephyr/logging/log.h>
 
+#include <drivers/behavior.h>
+#include <zmk/behavior.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
+
+#include <dt-bindings/trackball_tune.h>
 
 #include <drivers/input/pim447.h>
 
 LOG_MODULE_REGISTER(pim447_status, CONFIG_PIM447_LOG_LEVEL);
 
 /* Battery level thresholds (state-of-charge percentages) */
-#define BAT_LEVEL_LOW       20
 #define BAT_LEVEL_CRITICAL  10
 #define BAT_LEVEL_DEAD       5
 
 /* LED colors and brightness */
-#define IDLE_WHITE  15      /* dim cool white for idle */
-#define LOW_R       180     /* orange = R + G */
-#define LOW_G        80
+#define NORMAL_B     40     /* blue */
+#define PRECISION_G  40     /* green */
 #define CRIT_R      200     /* pure red for critical */
 
 /* Blink periods (full on+off cycle in ms) */
@@ -100,18 +100,21 @@ static void stop_blink_and_set(uint8_t r, uint8_t g, uint8_t b, uint8_t w)
     set_led_safe(r, g, b, w);
 }
 
-static void update_status(uint8_t battery_pct)
+static uint8_t battery_pct = 100;  /* until the first battery event */
+static bool precision;
+
+static void update_status(void)
 {
-    LOG_DBG("battery: %u%%", battery_pct);
+    LOG_DBG("battery: %u%%, precision: %d", battery_pct, precision);
 
     if (battery_pct <= BAT_LEVEL_DEAD) {
         start_blink(CRIT_R, 0, 0, BLINK_FAST_MS);
     } else if (battery_pct <= BAT_LEVEL_CRITICAL) {
         start_blink(CRIT_R, 0, 0, BLINK_SLOW_MS);
-    } else if (battery_pct <= BAT_LEVEL_LOW) {
-        stop_blink_and_set(LOW_R, LOW_G, 0, 0);
+    } else if (precision) {
+        stop_blink_and_set(0, PRECISION_G, 0, 0);
     } else {
-        stop_blink_and_set(0, 0, 0, IDLE_WHITE);
+        stop_blink_and_set(0, 0, NORMAL_B, 0);
     }
 }
 
@@ -119,7 +122,8 @@ static int battery_listener(const zmk_event_t *eh)
 {
     struct zmk_battery_state_changed *ev = as_zmk_battery_state_changed(eh);
     if (ev) {
-        update_status(ev->state_of_charge);
+        battery_pct = ev->state_of_charge;
+        update_status();
     }
     return ZMK_EV_EVENT_BUBBLE;
 }
@@ -138,11 +142,48 @@ static int pim447_status_init(void)
 
     k_work_init_delayable(&blink_work, blink_work_handler);
 
-    /* Initial state: idle white. Will be updated by the first battery event. */
-    set_led_safe(0, 0, 0, IDLE_WHITE);
+    /* Updated by the first battery event and by the central's &tb_led. */
+    update_status();
 
     LOG_INF("PIM447 status indicator active");
     return 0;
 }
 
 SYS_INIT(pim447_status_init, APPLICATION, 99);
+
+/*
+ * &tb_led behavior: the central invokes it on this half whenever its
+ * precision layer turns on or off (and every few seconds to resync), see
+ * src/trackball_tune.c in the config repo.
+ */
+
+#define DT_DRV_COMPAT zmk_behavior_trackball_led
+
+#if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
+
+static int on_led_binding_pressed(struct zmk_behavior_binding *binding,
+                                  struct zmk_behavior_binding_event event)
+{
+    bool want = (binding->param1 == TB_LED_PRECISION);
+    if (want != precision) {
+        precision = want;
+        update_status();
+    }
+    return ZMK_BEHAVIOR_OPAQUE;
+}
+
+static int on_led_binding_released(struct zmk_behavior_binding *binding,
+                                   struct zmk_behavior_binding_event event)
+{
+    return ZMK_BEHAVIOR_OPAQUE;
+}
+
+static const struct behavior_driver_api led_behavior_api = {
+    .binding_pressed = on_led_binding_pressed,
+    .binding_released = on_led_binding_released,
+};
+
+BEHAVIOR_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL,
+                        CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &led_behavior_api);
+
+#endif /* DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT) */

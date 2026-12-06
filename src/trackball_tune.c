@@ -6,6 +6,8 @@
  *   keeping fractions between reports so slow rolls stay smooth.
  * - Behavior "zmk,behavior-trackball-tune" (&tbt): speed/accel up/down/reset.
  * - Values are saved with the settings subsystem and survive a restart.
+ * - Central only: tells the right half when the precision layer is on, so
+ *   its trackball LED (drivers/pim447, &tb_led) can change colour.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -237,3 +239,63 @@ BEHAVIOR_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL,
                         CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &tune_behavior_api);
 
 #endif /* DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT) */
+
+#undef DT_DRV_COMPAT
+
+/*
+ * Trackball LED mode (central side). The LED is on the peripheral, which
+ * doesn't know the layer state, so tell it through its &tb_led behavior
+ * whenever the precision layer changes. Re-send every few seconds as well:
+ * a write while the peripheral is (re)connecting is lost, and ZMK raises no
+ * event on the central when the link is ready again.
+ */
+
+#if IS_ENABLED(CONFIG_ZMK_SPLIT) && IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL) &&                  \
+    DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_trackball_led)
+
+#include <zmk/event_manager.h>
+#include <zmk/events/layer_state_changed.h>
+#include <zmk/keymap.h>
+#include <zmk/split/central.h>
+
+#define LED_NODE DT_INST(0, zmk_behavior_trackball_led)
+#define LED_RESEND_INTERVAL K_SECONDS(3)
+
+static void led_send_work_handler(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(led_send_work, led_send_work_handler);
+
+static void led_send_work_handler(struct k_work *work) {
+    bool precision = zmk_keymap_layer_active(DT_PROP(LED_NODE, precision_layer));
+
+    struct zmk_behavior_binding binding = {
+        .behavior_dev = DEVICE_DT_NAME(LED_NODE),
+        .param1 = precision ? TB_LED_PRECISION : TB_LED_NORMAL,
+    };
+    struct zmk_behavior_binding_event event = {
+        .layer = 0,
+        .position = 0,
+        .timestamp = k_uptime_get(),
+    };
+
+    /* Peripheral 0 is the only one: the right half. */
+    zmk_split_central_invoke_behavior(0, &binding, event, true);
+
+    k_work_reschedule(&led_send_work, LED_RESEND_INTERVAL);
+}
+
+static int led_layer_listener(const zmk_event_t *eh) {
+    k_work_reschedule(&led_send_work, K_NO_WAIT);
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(trackball_led, led_layer_listener);
+ZMK_SUBSCRIPTION(trackball_led, zmk_layer_state_changed);
+
+static int led_sender_init(void) {
+    k_work_reschedule(&led_send_work, LED_RESEND_INTERVAL);
+    return 0;
+}
+
+SYS_INIT(led_sender_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
+
+#endif /* central with a &tb_led node */

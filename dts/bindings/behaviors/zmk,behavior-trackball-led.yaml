@@ -1,0 +1,18 @@
+description: |
+  Sets the PIM447 trackball LED mode on the half that has the trackball.
+  Not meant for the keymap: the central invokes it on the peripheral by
+  itself (src/trackball_tune.c) whenever precision-layer turns on or off.
+  Parameter: TB_LED_NORMAL or TB_LED_PRECISION from <dt-bindings/trackball_tune.h>.
+
+  The node name must be 8 characters or fewer: ZMK sends behavior names to
+  the peripheral in a 9-byte field.
+
+compatible: "zmk,behavior-trackball-led"
+
+include: one_param.yaml
+
+properties:
+  precision-layer:
+    type: int
+    required: true
+    description: Layer that shows the precision colour while active.

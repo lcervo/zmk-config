@@ -20,6 +20,15 @@
             #binding-cells = <1>;
             display-name = "Trackball Speed";
         };
+
+        // Trackball LED colour on the right half: the left half switches it
+        // to the precision colour while the Precision layer is on. Not for
+        // the keymap. Keep the node name 8 characters or fewer.
+        tb_led: tb_led {
+            compatible = "zmk,behavior-trackball-led";
+            #binding-cells = <1>;
+            precision-layer = <PRECISION>;
+        };
     };
 
     macros {
