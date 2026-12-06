@@ -4,6 +4,16 @@
  * (SI = SDA = P0.17, SCLK = SCL = P0.20); INT is not wired, so the driver polls.
  */
 
+/*
+ * The nice!nano's I2C pins have no pull-ups and nothing on this half provides
+ * them (an OLED module normally would), so turn on the nRF's internal ones.
+ */
+&i2c0_default {
+    group1 {
+        bias-pull-up;
+    };
+};
+
 &pro_micro_i2c {
     status = "okay";
 
