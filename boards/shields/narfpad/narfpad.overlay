@@ -1,3 +1,11 @@
+/*
+ * Narfpad on a Seeed XIAO nRF52840 (board xiao_ble). Wiring as in the
+ * CircuitPython/KMK code.py it ran before:
+ *   3x3 matrix: rows D2 D1 D0, columns D4 D5 D6, diodes column -> row
+ *   rotary encoder: A = D8, B = D7
+ *   encoder push button: D10 to ground (bodge wire D3 -> D10)
+ */
+
 #include <dt-bindings/zmk/matrix_transform.h>
 
 / {
@@ -6,30 +14,68 @@
         zmk,matrix-transform = &default_transform;
     };
 
+    /* Positions 0-8: the 3x3 keys, row by row. Position 9: encoder button. */
     default_transform: keymap_transform_0 {
         compatible = "zmk,matrix-transform";
         columns = <3>;
-        rows = <3>;
+        rows = <4>;
         map = <
             RC(0,0) RC(0,1) RC(0,2)
             RC(1,0) RC(1,1) RC(1,2)
             RC(2,0) RC(2,1) RC(2,2)
+            RC(3,0)
         >;
     };
 
-    kscan0: kscan {
+    kscan0: kscan_composite {
+        compatible = "zmk,kscan-composite";
+        wakeup-source;
+        rows = <4>;
+        columns = <3>;
+
+        matrix {
+            kscan = <&kscan_matrix>;
+        };
+
+        button {
+            kscan = <&kscan_button>;
+            row-offset = <3>;
+        };
+    };
+
+    kscan_matrix: kscan_matrix {
         compatible = "zmk,kscan-gpio-matrix";
         wakeup-source;
         diode-direction = "col2row";
         row-gpios
-            = <&xiao_d 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* row 0 - D1/D2/D3 */
-            , <&xiao_d 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* row 1 - D4/D5/D6 */
-            , <&xiao_d 0 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>  /* row 2 - D7/D8/D9 */
+            = <&xiao_d 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&xiao_d 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&xiao_d 0 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
             ;
         col-gpios
-            = <&xiao_d 4 GPIO_ACTIVE_HIGH>  /* col 0 */
-            , <&xiao_d 5 GPIO_ACTIVE_HIGH>  /* col 1 */
-            , <&xiao_d 6 GPIO_ACTIVE_HIGH>  /* col 2 */
+            = <&xiao_d 4 GPIO_ACTIVE_HIGH>
+            , <&xiao_d 5 GPIO_ACTIVE_HIGH>
+            , <&xiao_d 6 GPIO_ACTIVE_HIGH>
             ;
+    };
+
+    kscan_button: kscan_button {
+        compatible = "zmk,kscan-gpio-direct";
+        wakeup-source;
+        input-gpios = <&xiao_d 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+    };
+
+    encoder: encoder {
+        compatible = "alps,ec11";
+        a-gpios = <&xiao_d 8 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        b-gpios = <&xiao_d 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        steps = <80>;
+        status = "okay";
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&encoder>;
+        triggers-per-rotation = <20>;
     };
 };

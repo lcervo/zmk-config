@@ -7,3 +7,4 @@ requires:
   - xiao_ble
 features:
   - keys
+  - encoder
