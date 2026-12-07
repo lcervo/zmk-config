@@ -11,3 +11,20 @@ config ZMK_TRACKBALL_TUNE
       Input processor that scales trackball movement by a speed and an
       acceleration that &tbt keys change at runtime; values are saved.
       See src/trackball_tune.c.
+
+config ZMK_EXT_POWER_ON_AT_BOOT
+    bool "Turn external power (VCC: screen, trackball) back on at every start"
+    depends on ZMK_EXT_POWER
+    help
+      ZMK saves the &ext_power on/off state and restores it at boot, so one
+      accidental "off" leaves the screen dark for good, even after flashing.
+      With this, power is switched back on a few seconds after every start;
+      &ext_power EP_OFF/EP_TOG still work until the next restart.
+      See src/ext_power_on_boot.c.
+
+config ZMK_EXT_POWER_ON_AT_BOOT_DELAY_MS
+    int "Delay after boot before forcing external power on"
+    default 3000
+    depends on ZMK_EXT_POWER_ON_AT_BOOT
+    help
+      Must be later than ZMK loading its saved settings.
