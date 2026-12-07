@@ -14,3 +14,11 @@ include:
     shield: lily58_right
   - board: nice_nano_v2
     shield: settings_reset
+
+  # TEMPORARY screen test: stock ZMK nice!view screen instead of the gem one.
+  # If this shows something and the gem build doesn't, it's firmware.
+  - board: nice_nano_v2
+    shield: lily58_left nice_view_adapter nice_view
+    snippet: studio-rpc-usb-uart
+    cmake-args: -DCONFIG_ZMK_STUDIO=y
+    artifact-name: SCREEN-TEST-lily58_left-stock-nice_view
