@@ -104,6 +104,19 @@ struct pim447_data {
  * reads in a row (~0.3 s at the default poll interval). */
 #define PIM447_RECOVER_AFTER_ERRORS 20
 
+/* While reads keep failing (e.g. the chip has no power: a stuck bus makes
+ * every transfer wait for the I2C timeout), poll this slowly instead. */
+#define PIM447_ERROR_POLL_MS 1000
+
+/* Own low-priority work queue: a slow or failing I2C transfer must never
+ * hold up the system work queue, which also scans the keys (a stalled queue
+ * showed up as keys arriving seconds late and auto-repeating). */
+#define PIM447_WORKQ_STACK_SIZE 1024
+#define PIM447_WORKQ_PRIORITY K_LOWEST_APPLICATION_THREAD_PRIO
+K_THREAD_STACK_DEFINE(pim447_workq_stack, PIM447_WORKQ_STACK_SIZE);
+static struct k_work_q pim447_workq;
+static bool pim447_workq_started;
+
 static inline uint32_t approx_magnitude(int32_t x, int32_t y)
 {
     uint32_t ax = (x < 0) ? -x : x;
@@ -202,11 +215,13 @@ int pim447_set_led(const struct device *dev, uint8_t r, uint8_t g, uint8_t b, ui
     data->led[2] = b;
     data->led[3] = w;
 
-    int ret = pim447_write_led(dev);
-    if (ret < 0) {
-        LOG_DBG("LED write failed (%d), will retry", ret);
+    /* Written by the work handler on the driver's own queue (retried there
+     * if it fails), so callers never wait on I2C. */
+    data->led_pending = true;
+    if (pim447_workq_started) {
+        k_work_reschedule_for_queue(&pim447_workq, &data->work, K_NO_WAIT);
     }
-    return ret;
+    return 0;
 }
 
 /* The PIM447 does not drive its INT pin on motion/button activity unless the
@@ -387,7 +402,7 @@ static void pim447_work_handler(struct k_work *work)
          * interrupt stays armed; this just prevents latching dead (which
          * previously needed a hardware reset to clear). */
         if (ret == 0 && gpio_pin_get_dt(&cfg->int_gpio) == 1) {
-            k_work_reschedule(dwork, K_MSEC(30));
+            k_work_reschedule_for_queue(&pim447_workq, dwork, K_MSEC(30));
         }
     } else {
         ret = pim447_read_motion(dev, &motion);
@@ -409,7 +424,9 @@ static void pim447_work_handler(struct k_work *work)
             bool btn_state = (motion.sw & PIM447_MSK_SWITCH_STATE) != 0;
             pim447_report(dev, dx, dy, btn_state);
         }
-        k_work_reschedule(dwork, K_MSEC(cfg->poll_interval_ms));
+        k_work_reschedule_for_queue(&pim447_workq, dwork,
+                                    K_MSEC(ret < 0 ? PIM447_ERROR_POLL_MS
+                                                   : cfg->poll_interval_ms));
     }
 }
 
@@ -420,7 +437,7 @@ static void pim447_int_handler(const struct device *port,
                                gpio_port_pins_t pins)
 {
     struct pim447_data *data = CONTAINER_OF(cb, struct pim447_data, int_cb);
-    k_work_reschedule(&data->work, K_NO_WAIT);
+    k_work_reschedule_for_queue(&pim447_workq, &data->work, K_NO_WAIT);
 }
 
 static int pim447_init(const struct device *dev)
@@ -447,6 +464,13 @@ static int pim447_init(const struct device *dev)
     struct pim447_motion_data dummy;
     pim447_read_motion(dev, &dummy);
 
+    if (!pim447_workq_started) {
+        k_work_queue_start(&pim447_workq, pim447_workq_stack,
+                           K_THREAD_STACK_SIZEOF(pim447_workq_stack), PIM447_WORKQ_PRIORITY,
+                           NULL);
+        k_thread_name_set(&pim447_workq.thread, "pim447");
+        pim447_workq_started = true;
+    }
     k_work_init_delayable(&data->work, pim447_work_handler);
 
     if (cfg->has_int_gpio) {
@@ -490,7 +514,7 @@ static int pim447_init(const struct device *dev)
 
         /* Edge interrupts miss a line that is already low at arm time. Kick
          * one read so any pending data is drained and the line released. */
-        k_work_reschedule(&data->work, K_NO_WAIT);
+        k_work_reschedule_for_queue(&pim447_workq, &data->work, K_NO_WAIT);
 
         LOG_INF("PIM447 trackball initialized (interrupt mode, "
                 "swap_xy=%d, inv_x=%d, inv_y=%d, "
@@ -500,7 +524,7 @@ static int pim447_init(const struct device *dev)
                 cfg->base_scale, cfg->accel_divisor, cfg->accel_exponent,
                 cfg->jitter_threshold);
     } else {
-        k_work_reschedule(&data->work, K_MSEC(cfg->poll_interval_ms));
+        k_work_reschedule_for_queue(&pim447_workq, &data->work, K_MSEC(cfg->poll_interval_ms));
 
         LOG_INF("PIM447 trackball initialized (polling mode, poll=%dms, "
                 "swap_xy=%d, inv_x=%d, inv_y=%d, "

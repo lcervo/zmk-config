@@ -23,7 +23,8 @@ LOG_MODULE_REGISTER(ext_power_on_boot, CONFIG_ZMK_LOG_LEVEL);
 #if DT_NODE_HAS_STATUS(EXT_POWER_NODE, okay)
 
 /* Check once a second until this long after boot: the saved state can be
- * applied at any point while ZMK starts up. */
+ * applied at any point while ZMK starts up. With CONFIG_ZMK_EXT_POWER_KEEP_ON,
+ * keep checking for good. */
 #define CHECK_UNTIL_MS (CONFIG_ZMK_EXT_POWER_ON_AT_BOOT_DELAY_MS + 12000)
 
 static void ext_power_on_work_handler(struct k_work *work);
@@ -40,7 +41,7 @@ static void ext_power_on_work_handler(struct k_work *work) {
         }
     }
 
-    if (k_uptime_get() < CHECK_UNTIL_MS) {
+    if (IS_ENABLED(CONFIG_ZMK_EXT_POWER_KEEP_ON) || k_uptime_get() < CHECK_UNTIL_MS) {
         k_work_reschedule(&ext_power_on_work, K_SECONDS(1));
     }
 }

@@ -34,7 +34,10 @@ extern "C" {
  * @param g Green intensity (0-255)
  * @param b Blue intensity (0-255)
  * @param w White intensity (0-255)
- * @return 0 on success, negative errno on I2C failure.
+ * The write happens on the driver's own work queue (and is retried there
+ * until it succeeds), so this never waits on I2C.
+ *
+ * @return 0.
  */
 int pim447_set_led(const struct device *dev,
                    uint8_t r, uint8_t g, uint8_t b, uint8_t w);

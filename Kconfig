@@ -28,3 +28,12 @@ config ZMK_EXT_POWER_ON_AT_BOOT_DELAY_MS
     depends on ZMK_EXT_POWER_ON_AT_BOOT
     help
       Must be later than ZMK loading its saved settings.
+
+config ZMK_EXT_POWER_KEEP_ON
+    bool "Keep external power on all the time"
+    depends on ZMK_EXT_POWER_ON_AT_BOOT
+    help
+      Keep re-enabling external power (checked once a second) instead of
+      only after boot. For a half whose VCC feeds something that must stay
+      powered, like the trackball: &ext_power is a global behavior, so the
+      screen on/off key would otherwise switch it off too.
