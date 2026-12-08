@@ -170,10 +170,8 @@ static void set_layer_status(struct zmk_widget_screen *widget, struct layer_stat
 
     draw_bottom(widget->obj, widget->cbuf3, &widget->state);
 
-    if (widget->state.mouse_lock != state.mouse_lock ||
-        widget->state.precision != state.precision) {
+    if (widget->state.mouse_lock != state.mouse_lock) {
         widget->state.mouse_lock = state.mouse_lock;
-        widget->state.precision = state.precision;
         draw_middle(widget->obj, widget->cbuf2, &widget->state);
     }
 }
@@ -183,20 +181,13 @@ static void layer_status_update_cb(struct layer_status_state state) {
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_layer_status(widget, state); }
 }
 
-// The mouse and precision layers are the ones the trackball LED changes
-// colour for (mouse-layer / precision-layer of the "zmk,behavior-trackball-led"
-// node in the keymap), if there are any.
+// The mouse layer is the one the trackball LED turns purple for (mouse-layer
+// of the "zmk,behavior-trackball-led" node in the keymap), if there is one.
 #define TB_LED_NODE DT_INST(0, zmk_behavior_trackball_led)
 #if DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_trackball_led) && DT_NODE_HAS_PROP(TB_LED_NODE, mouse_layer)
 #define MOUSE_LOCK_ACTIVE() zmk_keymap_layer_active(DT_PROP(TB_LED_NODE, mouse_layer))
 #else
 #define MOUSE_LOCK_ACTIVE() false
-#endif
-#if DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_trackball_led) &&                                       \
-    DT_NODE_HAS_PROP(TB_LED_NODE, precision_layer)
-#define PRECISION_ACTIVE() zmk_keymap_layer_active(DT_PROP(TB_LED_NODE, precision_layer))
-#else
-#define PRECISION_ACTIVE() false
 #endif
 
 static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
@@ -205,7 +196,6 @@ static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
         .index = index,
         .label = zmk_keymap_layer_name(index),
         .mouse_lock = MOUSE_LOCK_ACTIVE(),
-        .precision = PRECISION_ACTIVE(),
     };
 }
 

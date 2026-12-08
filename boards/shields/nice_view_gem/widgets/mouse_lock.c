@@ -1,7 +1,8 @@
 /*
  * Mouse lock panel: drawn in place of the WPM gauge (middle of the screen)
  * while the keymap's mouse layer is on, in inverted colours so it stands out.
- * Shows the trackball speed, acceleration and whether precision is on.
+ * Shows the trackball speed and acceleration (the trackball LED already
+ * shows precision: green).
  */
 
 #include <stdio.h>
@@ -9,9 +10,8 @@
 #include "mouse_lock.h"
 #include "../assets/custom_fonts.h"
 
-#define ROW_SPEED 24
-#define ROW_ACCEL 38
-#define ROW_PRECISION 52
+#define ROW_SPEED 29
+#define ROW_ACCEL 47
 
 static void draw_mouse_icon(lv_obj_t *canvas, int x, int y) {
     const int w = 13, h = 18;
@@ -69,6 +69,4 @@ void draw_mouse_lock_status(lv_obj_t *canvas, const struct status_state *state) 
 
     snprintf(text, sizeof(text), "%d", state->tb_accel_level);
     draw_row(canvas, ROW_ACCEL, "ACC", text);
-
-    draw_row(canvas, ROW_PRECISION, "PREC", state->precision ? "ON" : "OFF");
 }
