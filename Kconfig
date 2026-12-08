@@ -38,6 +38,13 @@ config ZMK_EXT_POWER_KEEP_ON
       powered, like the trackball: &ext_power is a global behavior, so the
       screen on/off key would otherwise switch it off too.
 
+config ZMK_LAYER_ORDER_REPAIR
+    bool "Put keymap layers missing from Studio's saved layer order back"
+    default y
+    depends on ZMK_KEYMAP_LAYER_REORDERING && ZMK_KEYMAP_SETTINGS_STORAGE
+    help
+      See src/layer_order_repair.c.
+
 config ZMK_PERSISTENT_LAYERS
     bool "Remember the on/off state of selected layers across restarts"
     default y
