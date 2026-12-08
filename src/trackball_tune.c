@@ -277,8 +277,11 @@ static void led_send_work_handler(struct k_work *work) {
         .timestamp = k_uptime_get(),
     };
 
-    /* Peripheral 0 is the only one: the right half. */
-    zmk_split_central_invoke_behavior(0, &binding, event, true);
+    /* Send to every peripheral: only the one with the trackball (the right
+     * half) has &tb_led, the others (narfpad) just ignore it. */
+    for (uint8_t source = 0; source < CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS; source++) {
+        zmk_split_central_invoke_behavior(source, &binding, event, true);
+    }
 
     k_work_reschedule(&led_send_work, LED_RESEND_INTERVAL);
 }

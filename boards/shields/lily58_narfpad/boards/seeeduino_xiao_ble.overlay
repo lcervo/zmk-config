@@ -1,0 +1,8 @@
+/*
+ * Board-specific overlay for seeeduino_xiao_ble (ZMK's board for the XIAO
+ * nRF52840: battery sensor, flash deep sleep, UART0 already off, so D6 and
+ * D7 are free for the matrix column and encoder).
+ */
+&uicr {
+    nfct-pins-as-gpios;
+};

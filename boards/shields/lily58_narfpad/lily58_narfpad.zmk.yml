@@ -1,0 +1,13 @@
+file_format: "1"
+id: lily58_narfpad
+name: Lily58 narfpad
+type: shield
+url: https://github.com/sebastian-stumpf/narfpad
+requires:
+  - seeeduino_xiao_ble
+features:
+  - keys
+  - encoder
+siblings:
+  - lily58_left
+  - lily58_right

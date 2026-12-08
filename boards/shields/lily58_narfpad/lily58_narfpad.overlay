@@ -1,0 +1,85 @@
+/*
+ * Narfpad as a third part of the Lily58 split (peripheral of the left half).
+ * Same hardware as the standalone narfpad shield (see ../narfpad):
+ *   3x3 matrix: rows D2 D1 D0, columns D4 D5 D6, diodes column -> row
+ *   rotary encoder: A = D8, B = D7
+ *   encoder push button: D10 to ground (bodge wire D3 -> D10)
+ *
+ * Its keys are positions 58-67 of the Lily58 keymap
+ * (include/dt-bindings/lily58_narfpad.h); the keymap and config come from
+ * config/lily58.keymap and config/lily58.conf + lily58_narfpad.conf.
+ */
+
+#include <dt-bindings/lily58_narfpad.h>
+
+/* Tells config/lily58.keymap not to apply the Lily58 halves' additions. */
+#define LILY58_NARFPAD_PERIPHERAL
+
+/ {
+    chosen {
+        zmk,kscan = &kscan0;
+        zmk,matrix-transform = &default_transform;
+    };
+
+    default_transform: keymap_transform_0 {
+        compatible = "zmk,matrix-transform";
+        rows = <LILY58_NARFPAD_ROWS>;
+        columns = <LILY58_NARFPAD_COLUMNS>;
+        row-offset = <NARFPAD_ROW_OFFSET>;
+        map = <LILY58_NARFPAD_MAP>;
+    };
+
+    /* Rows 0-2: the 3x3 keys. Row 3: encoder button. */
+    kscan0: kscan_composite {
+        compatible = "zmk,kscan-composite";
+        wakeup-source;
+        rows = <4>;
+        columns = <3>;
+
+        matrix {
+            kscan = <&kscan_matrix>;
+        };
+
+        button {
+            kscan = <&kscan_button>;
+            row-offset = <3>;
+        };
+    };
+
+    kscan_matrix: kscan_matrix {
+        compatible = "zmk,kscan-gpio-matrix";
+        wakeup-source;
+        diode-direction = "col2row";
+        row-gpios
+            = <&xiao_d 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&xiao_d 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&xiao_d 0 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            ;
+        col-gpios
+            = <&xiao_d 4 GPIO_ACTIVE_HIGH>
+            , <&xiao_d 5 GPIO_ACTIVE_HIGH>
+            , <&xiao_d 6 GPIO_ACTIVE_HIGH>
+            ;
+    };
+
+    kscan_button: kscan_button {
+        compatible = "zmk,kscan-gpio-direct";
+        wakeup-source;
+        input-gpios = <&xiao_d 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+    };
+
+    /* Sensor 0 of the Lily58 keymap (see dts/lily58_narfpad_halves.dtsi). */
+    narf_encoder: narf_encoder {
+        compatible = "alps,ec11";
+        a-gpios = <&xiao_d 8 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        b-gpios = <&xiao_d 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        steps = <80>;
+        status = "okay";
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&narf_encoder>;
+        triggers-per-rotation = <20>;
+    };
+};

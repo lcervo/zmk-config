@@ -1,0 +1,2 @@
+config SHIELD_LILY58_NARFPAD
+    def_bool $(shields_list_contains,lily58_narfpad)

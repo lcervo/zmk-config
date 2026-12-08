@@ -1,3 +1,4 @@
+#include <string.h>
 #include <zephyr/kernel.h>
 
 #include <zephyr/logging/log.h>
@@ -114,14 +115,12 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
 
 struct peripheral_battery_state {
-    uint8_t level;
-    bool known;
+    uint8_t levels[CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS];
 };
 
 static void set_peripheral_battery_status(struct zmk_widget_screen *widget,
                                           struct peripheral_battery_state state) {
-    widget->state.peripheral_battery = state.level;
-    widget->state.peripheral_battery_known = state.known;
+    memcpy(widget->state.peripheral_battery, state.levels, sizeof(state.levels));
 
     draw_top(widget->obj, widget->cbuf, &widget->state);
 }
@@ -133,20 +132,17 @@ static void peripheral_battery_update_cb(struct peripheral_battery_state state) 
     }
 }
 
+// Read every slot each time (ZMK stores the level before raising the event),
+// so one event redraws all rows correctly. 0 = not connected.
 static struct peripheral_battery_state peripheral_battery_get_state(const zmk_event_t *eh) {
-    const struct zmk_peripheral_battery_state_changed *ev =
-        as_zmk_peripheral_battery_state_changed(eh);
+    struct peripheral_battery_state state = {0};
 
-    if (ev != NULL) {
-        return (struct peripheral_battery_state){.level = ev->state_of_charge, .known = true};
+    for (uint8_t i = 0; i < CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS; i++) {
+        if (zmk_split_central_get_peripheral_battery_level(i, &state.levels[i]) != 0) {
+            state.levels[i] = 0;
+        }
     }
-
-    // Initial draw: the central starts at 0 until the peripheral reports, so treat 0 as unknown.
-    uint8_t level = 0;
-    if (zmk_split_central_get_peripheral_battery_level(0, &level) != 0) {
-        level = 0;
-    }
-    return (struct peripheral_battery_state){.level = level, .known = level > 0};
+    return state;
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_peripheral_battery_status, struct peripheral_battery_state,

@@ -1,5 +1,5 @@
 /*
- * Narfpad on a Seeed XIAO nRF52840 (board xiao_ble). Wiring as in the
+ * Narfpad on a Seeed XIAO nRF52840 (board seeeduino_xiao_ble). Wiring as in the
  * CircuitPython/KMK code.py it ran before:
  *   3x3 matrix: rows D2 D1 D0, columns D4 D5 D6, diodes column -> row
  *   rotary encoder: A = D8, B = D7

@@ -1,0 +1,10 @@
+if SHIELD_LILY58_NARFPAD
+
+# A third part of the Lily58 split: a peripheral of the left half.
+config ZMK_SPLIT
+    default y
+
+config ZMK_KEYBOARD_NAME
+    default "Lily58 narfpad"
+
+endif

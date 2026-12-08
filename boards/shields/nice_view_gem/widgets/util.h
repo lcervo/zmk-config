@@ -27,9 +27,10 @@ struct status_state {
     const char *layer_label;
     uint8_t wpm[10];
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
-    // Battery of the peripheral half, relayed over the split link.
-    uint8_t peripheral_battery;
-    bool peripheral_battery_known;
+    // Battery of each peripheral, relayed over the split link, by slot:
+    // 0 = right half, 1 = narfpad (slots follow pairing order). 0 means not
+    // connected / not reported yet: ZMK sends 0 when a peripheral disconnects.
+    uint8_t peripheral_battery[CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS];
 #endif
 #else
     bool connected;

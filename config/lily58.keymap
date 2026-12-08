@@ -51,7 +51,14 @@
 &kp LSHFT  &kp A   &kp S   &kp D     &kp F   &kp G                             &kp H     &kp J   &kp K      &kp L    &kp SEMI  &kp SQT
 &kp LCTRL  &kp Z   &kp X   &kp C     &kp V   &kp B     &kp LBKT     &kp RBKT   &kp N     &kp M   &kp COMMA  &kp DOT  &kp FSLH  &kp DEL
                            &kp LGUI  &mo FN   &kp LALT  &kp ENTER    &kp SPACE  &kp RALT  &mo FN   &kp LGUI
+// narfpad (positions 58-67): 3x3 keys, then the encoder button
+&kp LC(C)  &kp HOME  &kp LEFT
+&kp LC(X)  &kp UP    &kp DOWN
+&kp LC(V)  &kp END   &kp RIGHT
+&kp C_MUTE
             >;
+            // narfpad encoder: clockwise = volume up
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
         };
 
         layer_1 {
@@ -62,6 +69,11 @@
 &trans  &bt BT_DISC 0  &bt BT_DISC 1  &bt BT_DISC 2  &tbt TB_ACC_DN  &tbt TB_ACC_UP                                        &trans  &kp LEFT  &kp DOWN  &kp RIGHT  &kp PAGE_DOWN      &kp NUHS
 &trans   &bt BT_SEL 0   &bt BT_SEL 1   &bt BT_SEL 2  &tog PRECISION  &pwd            &ext_power EP_TOG    &ext_power EP_TOG  &trans  &trans    &trans    &trans     &kp NUBS       &trans
                                              &studio_unlock  &trans  &trans          &trans    &trans  &trans  &trans     &studio_unlock
+// narfpad
+&trans &trans &trans
+&trans &trans &trans
+&trans &trans &trans
+&trans
             >;
         };
 
@@ -75,6 +87,10 @@
 &trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
                      &trans &trans &trans &trans          &trans &trans &trans &trans
+&trans &trans &trans
+&trans &trans &trans
+&trans &trans &trans
+&trans
             >;
         };
 
@@ -90,3 +106,12 @@
         };
     };
 };
+
+/*
+ * Narfpad as a third part of the split: on the two Lily58 halves, extend the
+ * key map / Studio layout with its positions and list its encoder. Skipped
+ * on the narfpad itself (its shield defines LILY58_NARFPAD_PERIPHERAL).
+ */
+#ifndef LILY58_NARFPAD_PERIPHERAL
+#include <lily58_narfpad_halves.dtsi>
+#endif
