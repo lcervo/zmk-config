@@ -12,3 +12,7 @@
 #define MOUSE 3
 /* Held with Fn+F (or F in mouse lock): the trackball scrolls. */
 #define SCROLL 4
+/* Narfpad turned to vertical (knob top left): toggled with Fn+Paste. */
+#define NARF_V 5
+/* Fn while vertical (conditional layer): Fn+Paste follows Paste. */
+#define NARF_V_FN 6

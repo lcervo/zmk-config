@@ -37,3 +37,14 @@ config ZMK_EXT_POWER_KEEP_ON
       only after boot. For a half whose VCC feeds something that must stay
       powered, like the trackball: &ext_power is a global behavior, so the
       screen on/off key would otherwise switch it off too.
+
+config ZMK_PERSISTENT_LAYERS
+    bool "Remember the on/off state of selected layers across restarts"
+    default y
+    depends on DT_HAS_ZMK_PERSISTENT_LAYERS_ENABLED
+    depends on SETTINGS
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    help
+      Layers listed in a "zmk,persistent-layers" node (keymap) are saved
+      when they change and switched back on at boot. See
+      src/persistent_layers.c.

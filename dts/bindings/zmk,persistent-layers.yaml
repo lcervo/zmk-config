@@ -1,0 +1,11 @@
+description: |
+  Layers whose on/off state is saved and restored at boot (ZMK otherwise
+  starts with only the default layer on). See src/persistent_layers.c.
+
+compatible: "zmk,persistent-layers"
+
+properties:
+  layers:
+    type: array
+    required: true
+    description: Layer ids (keymap indices) to remember.

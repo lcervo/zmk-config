@@ -42,6 +42,21 @@
         };
     };
 
+    conditional_layers {
+        compatible = "zmk,conditional-layers";
+        narf_vertical_fn {
+            if-layers = <FN NARF_V>;
+            then-layer = <NARF_V_FN>;
+        };
+    };
+
+    // Layers whose on/off state survives a restart (src/persistent_layers.c):
+    // ZMK forgets toggled layers on reboot and wake from sleep.
+    persistent_layers {
+        compatible = "zmk,persistent-layers";
+        layers = <NARF_V>;
+    };
+
     keymap {
         compatible = "zmk,keymap";
 
@@ -71,10 +86,10 @@
 &trans  &mkp LCLK      &mkp MCLK      &mkp RCLK      &mo SCROLL      &tog MOUSE                                            &trans  &kp LEFT  &kp DOWN  &kp RIGHT  &kp PAGE_DOWN      &kp NUHS
 &trans   &bt BT_SEL 0   &bt BT_SEL 1   &bt BT_SEL 2  &tog PRECISION  &pwd            &ext_power EP_TOG    &ext_power EP_TOG  &tbt TB_SPD_DN  &tbt TB_SPD_UP  &tbt TB_ACC_DN  &tbt TB_ACC_UP  &kp NUBS  &trans
                                              &studio_unlock  &trans  &trans          &trans    &trans  &trans  &trans     &studio_unlock
-// narfpad
+// narfpad: Fn + Paste switches it to vertical (knob top left)
 &trans &trans &trans
 &trans &trans &trans
-&trans &trans &trans
+&tog NARF_V &trans &trans
 &trans
             >;
         };
@@ -127,6 +142,43 @@
 &trans &trans &trans
 &trans &trans &trans
 &trans &trans &trans
+&trans
+            >;
+        };
+
+        layer_narf_vertical {
+            // Narfpad turned 90 degrees clockwise (knob top left instead of
+            // bottom left): same functions in the same places as you see
+            // them. Toggled with Fn+Paste; remembered across restarts
+            // (persistent_layers below).
+            display-name = "Narf vertical";
+            bindings = <
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
+                     &trans &trans &trans &trans          &trans &trans &trans &trans
+// narfpad keys as wired, row by row
+&kp LEFT   &kp DOWN  &kp RIGHT
+&kp HOME   &kp UP    &kp END
+&kp LC(C)  &kp LC(X) &kp LC(V)
+&trans
+            >;
+        };
+
+        layer_narf_vertical_fn {
+            // Fn while vertical (conditional layer): Fn+Paste, now on the
+            // bottom-right key, switches back to horizontal.
+            display-name = "Narf vert Fn";
+            bindings = <
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
+                     &trans &trans &trans &trans          &trans &trans &trans &trans
+&trans &trans &trans
+&trans &trans &trans
+&trans &trans &tog NARF_V
 &trans
             >;
         };
