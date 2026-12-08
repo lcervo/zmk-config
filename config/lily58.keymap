@@ -3,8 +3,9 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/ext_power.h>  // Add this for display toggle
+#include <dt-bindings/zmk/pointing.h>   // LCLK RCLK MCLK
 #include <dt-bindings/trackball_tune.h>
-#include <dt-bindings/lily58_layers.h>  // FN, PRECISION (shared with lily58_left.overlay)
+#include <dt-bindings/lily58_layers.h>  // FN, PRECISION, MOUSE (shared with lily58_left.overlay)
 
 / {
     // Trackball speed, adjustable with the &tbt keys on the Function layer
@@ -87,6 +88,24 @@
 &trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
                      &trans &trans &trans &trans          &trans &trans &trans &trans
+&trans &trans &trans
+&trans &trans &trans
+&trans &trans &trans
+&trans
+            >;
+        };
+
+        layer_mouse {
+            // Switched on by the trackball: while it moves and for a moment
+            // after (lily58_left.overlay). A S D click; everything else
+            // falls through, and pressing it ends the layer.
+            display-name = "Mouse";
+            bindings = <
+&trans &trans     &trans     &trans     &trans &trans                          &trans &trans &trans &trans &trans &trans
+&trans &trans     &trans     &trans     &trans &trans                          &trans &trans &trans &trans &trans &trans
+&trans &mkp LCLK  &mkp RCLK  &mkp MCLK  &trans &trans                          &trans &trans &trans &trans &trans &trans
+&trans &trans     &trans     &trans     &trans &trans &trans          &trans   &trans &trans &trans &trans &trans &trans
+                             &trans     &trans &trans &trans          &trans   &trans &trans &trans
 &trans &trans &trans
 &trans &trans &trans
 &trans &trans &trans
