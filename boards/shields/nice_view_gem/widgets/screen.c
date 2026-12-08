@@ -24,6 +24,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include "battery.h"
 #include "layer.h"
+#include "mouse_lock.h"
 #include "output.h"
 #include "profile.h"
 #include "screen.h"
@@ -52,7 +53,11 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     fill_background(canvas);
 
     // Draw widgets
-    draw_wpm_status(canvas, state);
+    if (state->mouse_lock) {
+        draw_mouse_lock_status(canvas, state);
+    } else {
+        draw_wpm_status(canvas, state);
+    }
 
     // Rotate for horizontal display
     rotate_canvas(canvas, cbuf);
@@ -161,6 +166,11 @@ static void set_layer_status(struct zmk_widget_screen *widget, struct layer_stat
     widget->state.layer_label = state.label;
 
     draw_bottom(widget->obj, widget->cbuf3, &widget->state);
+
+    if (widget->state.mouse_lock != state.mouse_lock) {
+        widget->state.mouse_lock = state.mouse_lock;
+        draw_middle(widget->obj, widget->cbuf2, &widget->state);
+    }
 }
 
 static void layer_status_update_cb(struct layer_status_state state) {
@@ -168,9 +178,22 @@ static void layer_status_update_cb(struct layer_status_state state) {
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_layer_status(widget, state); }
 }
 
+// The mouse layer is the one the trackball LED turns purple for (mouse-layer
+// of the "zmk,behavior-trackball-led" node in the keymap), if there is one.
+#define TB_LED_NODE DT_INST(0, zmk_behavior_trackball_led)
+#if DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_trackball_led) && DT_NODE_HAS_PROP(TB_LED_NODE, mouse_layer)
+#define MOUSE_LOCK_ACTIVE() zmk_keymap_layer_active(DT_PROP(TB_LED_NODE, mouse_layer))
+#else
+#define MOUSE_LOCK_ACTIVE() false
+#endif
+
 static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
     uint8_t index = zmk_keymap_highest_layer_active();
-    return (struct layer_status_state){.index = index, .label = zmk_keymap_layer_name(index)};
+    return (struct layer_status_state){
+        .index = index,
+        .label = zmk_keymap_layer_name(index),
+        .mouse_lock = MOUSE_LOCK_ACTIVE(),
+    };
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, layer_status_update_cb,

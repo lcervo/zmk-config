@@ -25,6 +25,7 @@ struct status_state {
     bool active_profile_bonded;
     uint8_t layer_index;
     const char *layer_label;
+    bool mouse_lock; // keymap's mouse layer on: panel instead of the WPM gauge
     uint8_t wpm[10];
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
     // Battery of each peripheral, relayed over the split link, by slot:
