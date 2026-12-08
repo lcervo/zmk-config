@@ -29,6 +29,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "profile.h"
 #include "screen.h"
 #include "wpm.h"
+#if IS_ENABLED(CONFIG_ZMK_TRACKBALL_TUNE)
+#include <trackball_tune_changed.h>
+#endif
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
@@ -167,8 +170,10 @@ static void set_layer_status(struct zmk_widget_screen *widget, struct layer_stat
 
     draw_bottom(widget->obj, widget->cbuf3, &widget->state);
 
-    if (widget->state.mouse_lock != state.mouse_lock) {
+    if (widget->state.mouse_lock != state.mouse_lock ||
+        widget->state.precision != state.precision) {
         widget->state.mouse_lock = state.mouse_lock;
+        widget->state.precision = state.precision;
         draw_middle(widget->obj, widget->cbuf2, &widget->state);
     }
 }
@@ -178,13 +183,20 @@ static void layer_status_update_cb(struct layer_status_state state) {
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_layer_status(widget, state); }
 }
 
-// The mouse layer is the one the trackball LED turns purple for (mouse-layer
-// of the "zmk,behavior-trackball-led" node in the keymap), if there is one.
+// The mouse and precision layers are the ones the trackball LED changes
+// colour for (mouse-layer / precision-layer of the "zmk,behavior-trackball-led"
+// node in the keymap), if there are any.
 #define TB_LED_NODE DT_INST(0, zmk_behavior_trackball_led)
 #if DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_trackball_led) && DT_NODE_HAS_PROP(TB_LED_NODE, mouse_layer)
 #define MOUSE_LOCK_ACTIVE() zmk_keymap_layer_active(DT_PROP(TB_LED_NODE, mouse_layer))
 #else
 #define MOUSE_LOCK_ACTIVE() false
+#endif
+#if DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_trackball_led) &&                                       \
+    DT_NODE_HAS_PROP(TB_LED_NODE, precision_layer)
+#define PRECISION_ACTIVE() zmk_keymap_layer_active(DT_PROP(TB_LED_NODE, precision_layer))
+#else
+#define PRECISION_ACTIVE() false
 #endif
 
 static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
@@ -193,6 +205,7 @@ static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
         .index = index,
         .label = zmk_keymap_layer_name(index),
         .mouse_lock = MOUSE_LOCK_ACTIVE(),
+        .precision = PRECISION_ACTIVE(),
     };
 }
 
@@ -200,6 +213,37 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, laye
                             layer_status_get_state)
 
 ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
+
+/**
+ * Trackball speed and acceleration (shown on the mouse lock panel)
+ **/
+
+#if IS_ENABLED(CONFIG_ZMK_TRACKBALL_TUNE)
+
+static void set_tune_status(struct zmk_widget_screen *widget,
+                            struct zmk_trackball_tune_changed state) {
+    widget->state.tb_speed_tenths = state.speed_tenths;
+    widget->state.tb_accel_level = state.accel_level;
+
+    if (widget->state.mouse_lock) {
+        draw_middle(widget->obj, widget->cbuf2, &widget->state);
+    }
+}
+
+static void tune_status_update_cb(struct zmk_trackball_tune_changed state) {
+    struct zmk_widget_screen *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_tune_status(widget, state); }
+}
+
+static struct zmk_trackball_tune_changed tune_status_get_state(const zmk_event_t *eh) {
+    return zmk_trackball_tune_state();
+}
+
+ZMK_DISPLAY_WIDGET_LISTENER(widget_tune_status, struct zmk_trackball_tune_changed,
+                            tune_status_update_cb, tune_status_get_state)
+ZMK_SUBSCRIPTION(widget_tune_status, zmk_trackball_tune_changed);
+
+#endif /* IS_ENABLED(CONFIG_ZMK_TRACKBALL_TUNE) */
 
 /**
  * Output status
@@ -295,6 +339,9 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
     widget_layer_status_init();
     widget_output_status_init();
     widget_wpm_status_init();
+#if IS_ENABLED(CONFIG_ZMK_TRACKBALL_TUNE)
+    widget_tune_status_init();
+#endif
 
     return 0;
 }

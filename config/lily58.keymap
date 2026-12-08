@@ -113,14 +113,16 @@
 
         layer_mouse {
             // Mouse lock, toggled with Fn+G (G again, with or without Fn,
-            // turns it off): A S D click and F (held) scrolls without
-            // holding Fn. The trackball LED turns purple while it's on.
+            // turns it off): A S D click, F (held) scrolls, V precision and
+            // N M , . trackball speed/acceleration, all without holding Fn.
+            // The trackball LED turns purple and the screen shows a panel
+            // with the speed and acceleration while it's on.
             display-name = "Mouse lock";
             bindings = <
 &trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
 &trans &mkp LCLK &mkp MCLK &mkp RCLK &mo SCROLL &tog MOUSE                      &trans &trans &trans &trans &trans &trans
-&trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &tog PRECISION &trans &trans   &trans &tbt TB_SPD_DN &tbt TB_SPD_UP &tbt TB_ACC_DN &tbt TB_ACC_UP &trans &trans
                      &trans &trans &trans &trans          &trans &trans &trans &trans
 &trans &trans &trans
 &trans &trans &trans

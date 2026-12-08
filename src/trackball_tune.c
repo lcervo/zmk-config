@@ -27,6 +27,7 @@
 #include <zmk/behavior.h>
 
 #include <dt-bindings/trackball_tune.h>
+#include <trackball_tune_changed.h>
 
 LOG_MODULE_REGISTER(trackball_tune, CONFIG_ZMK_LOG_LEVEL);
 
@@ -49,6 +50,19 @@ struct tune_values {
 };
 
 static struct tune_values tune = {.speed = DEFAULT_SPEED, .accel = DEFAULT_ACCEL};
+
+ZMK_EVENT_IMPL(zmk_trackball_tune_changed);
+
+struct zmk_trackball_tune_changed zmk_trackball_tune_state(void) {
+    return (struct zmk_trackball_tune_changed){
+        .speed_tenths = tune.speed * 10 / 16,
+        .accel_level = tune.accel / ACCEL_STEP,
+    };
+}
+
+static void raise_tune_changed(void) {
+    raise_zmk_trackball_tune_changed(zmk_trackball_tune_state());
+}
 
 /* Leftover fractions per axis, in units of the last event's denominator. */
 static int32_t remainder_x, remainder_y;
@@ -83,7 +97,13 @@ static int tune_settings_set(const char *name, size_t len, settings_read_cb read
     return 0;
 }
 
-SETTINGS_STATIC_HANDLER_DEFINE(trackball_tune, SETTINGS_KEY, NULL, tune_settings_set, NULL, NULL);
+static int tune_settings_commit(void) {
+    raise_tune_changed(); /* show the loaded values */
+    return 0;
+}
+
+SETTINGS_STATIC_HANDLER_DEFINE(trackball_tune, SETTINGS_KEY, NULL, tune_settings_set,
+                               tune_settings_commit, NULL);
 
 static void tune_save_work_handler(struct k_work *work) {
     int ret = settings_save_one(SETTINGS_KEY "/values", &tune, sizeof(tune));
@@ -96,12 +116,16 @@ static K_WORK_DELAYABLE_DEFINE(tune_save_work, tune_save_work_handler);
 
 static void tune_changed(void) {
     LOG_INF("speed=%d accel=%d", tune.speed, tune.accel);
+    raise_tune_changed();
     k_work_reschedule(&tune_save_work, K_SECONDS(3));
 }
 
 #else
 
-static void tune_changed(void) { LOG_INF("speed=%d accel=%d", tune.speed, tune.accel); }
+static void tune_changed(void) {
+    LOG_INF("speed=%d accel=%d", tune.speed, tune.accel);
+    raise_tune_changed();
+}
 
 #endif /* IS_ENABLED(CONFIG_SETTINGS) */
 

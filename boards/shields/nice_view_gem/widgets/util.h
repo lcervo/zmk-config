@@ -26,6 +26,9 @@ struct status_state {
     uint8_t layer_index;
     const char *layer_label;
     bool mouse_lock; // keymap's mouse layer on: panel instead of the WPM gauge
+    bool precision;  // keymap's precision layer on (shown on that panel)
+    uint16_t tb_speed_tenths; // trackball speed x10 (shown on that panel)
+    uint8_t tb_accel_level;   // trackball acceleration steps
     uint8_t wpm[10];
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
     // Battery of each peripheral, relayed over the split link, by slot:
