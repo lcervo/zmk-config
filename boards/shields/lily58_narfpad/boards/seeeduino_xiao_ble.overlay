@@ -6,3 +6,17 @@
 &uicr {
     nfct-pins-as-gpios;
 };
+
+/*
+ * Charge at 100 mA instead of the default 50 mA: the XIAO's charger
+ * (BQ25101) switches to its higher current while P0.13 (HICHG) is low.
+ * Fine for the narfpad's 600 mAh battery; keep the default for a battery
+ * under 100 mAh. Pin state is kept in deep sleep.
+ */
+&gpio0 {
+    charge_100ma {
+        gpio-hog;
+        gpios = <13 GPIO_ACTIVE_HIGH>;
+        output-low;
+    };
+};
