@@ -12,6 +12,7 @@
  *
  *   Normal             | blue solid         |
  *   Precision layer on | green solid        | set by the central via &tb_led
+ *   Mouse lock on      | purple solid       | set by the central via &tb_led
  *   Battery 6-10%      | red, slow blink    | critical, charge now
  *   Battery <= 5%      | red, fast blink    | dead soon
  *
@@ -45,6 +46,8 @@ LOG_MODULE_REGISTER(pim447_status, CONFIG_PIM447_LOG_LEVEL);
 /* LED colors and brightness */
 #define NORMAL_B     40     /* blue */
 #define PRECISION_G  40     /* green */
+#define MOUSE_R      30     /* purple = R + B */
+#define MOUSE_B      40
 #define CRIT_R      200     /* pure red for critical */
 
 /* Blink periods (full on+off cycle in ms) */
@@ -101,17 +104,19 @@ static void stop_blink_and_set(uint8_t r, uint8_t g, uint8_t b, uint8_t w)
 }
 
 static uint8_t battery_pct = 100;  /* until the first battery event */
-static bool precision;
+static uint32_t led_mode = TB_LED_NORMAL; /* from the central's &tb_led */
 
 static void update_status(void)
 {
-    LOG_DBG("battery: %u%%, precision: %d", battery_pct, precision);
+    LOG_DBG("battery: %u%%, mode: %u", battery_pct, led_mode);
 
     if (battery_pct <= BAT_LEVEL_DEAD) {
         start_blink(CRIT_R, 0, 0, BLINK_FAST_MS);
     } else if (battery_pct <= BAT_LEVEL_CRITICAL) {
         start_blink(CRIT_R, 0, 0, BLINK_SLOW_MS);
-    } else if (precision) {
+    } else if (led_mode == TB_LED_MOUSE) {
+        stop_blink_and_set(MOUSE_R, 0, MOUSE_B, 0);
+    } else if (led_mode == TB_LED_PRECISION) {
         stop_blink_and_set(0, PRECISION_G, 0, 0);
     } else {
         stop_blink_and_set(0, 0, NORMAL_B, 0);
@@ -164,9 +169,8 @@ SYS_INIT(pim447_status_init, APPLICATION, 99);
 static int on_led_binding_pressed(struct zmk_behavior_binding *binding,
                                   struct zmk_behavior_binding_event event)
 {
-    bool want = (binding->param1 == TB_LED_PRECISION);
-    if (want != precision) {
-        precision = want;
+    if (binding->param1 != led_mode) {
+        led_mode = binding->param1;
         update_status();
     }
     return ZMK_BEHAVIOR_OPAQUE;

@@ -19,37 +19,25 @@
         };
     };
 
-    /*
-     * Turns on the Mouse layer while the ball moves. Only if no key was
-     * pressed in the last 300 ms, so nudging the ball mid-word doesn't; the
-     * click keys and modifiers don't switch it off (shift-click, drag).
-     */
-    mouse_temp_layer: mouse_temp_layer {
-        compatible = "zmk,input-processor-temp-layer";
-        #input-processor-cells = <2>;
-        require-prior-idle-ms = <300>;
-        excluded-positions = <MOUSE_KEEP_POSITIONS>;
-    };
-
     trackball_listener: trackball_listener {
         compatible = "zmk,input-listener";
         device = <&trackball_split>;
 
-        /*
-         * Speed and acceleration adjustable with the &tbt keys (keymap, Fn
-         * layer). Moving the ball also turns on the Mouse layer (A S D click)
-         * until 700 ms after the last movement.
-         */
-        input-processors = <&tb_tune 1 1 &mouse_temp_layer MOUSE 700>;
+        /* Speed and acceleration adjustable with the &tbt keys (Fn + N M , .). */
+        input-processors = <&tb_tune 1 1>;
 
         /*
          * Layer overrides: the first one whose layer is active wins and
          * replaces the processors above.
          */
 
-        /* Hold Fn: the ball scrolls. Roll down = page down; 2 ticks per notch. */
+        /*
+         * Fn+F held (or F in mouse lock): the ball scrolls. Roll down = page
+         * down; 2 ticks per notch. Plain Fn leaves the pointer moving, so
+         * Fn+A + roll drags.
+         */
         scroll {
-            layers = <FN>;
+            layers = <SCROLL>;
             input-processors = <&zip_xy_to_scroll_mapper
                                 &zip_scroll_transform INPUT_TRANSFORM_Y_INVERT
                                 &zip_scroll_scaler 1 2>;
@@ -58,7 +46,7 @@
         /* Precision layer (toggle Fn+V): a quarter of the tuned speed. */
         precision {
             layers = <PRECISION>;
-            input-processors = <&tb_tune 1 4 &mouse_temp_layer MOUSE 700>;
+            input-processors = <&tb_tune 1 4>;
         };
     };
 };

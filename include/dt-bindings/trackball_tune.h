@@ -14,3 +14,4 @@
 /* Trackball LED modes for the &tb_led behavior (set automatically, not for keys). */
 #define TB_LED_NORMAL 0
 #define TB_LED_PRECISION 1
+#define TB_LED_MOUSE 2

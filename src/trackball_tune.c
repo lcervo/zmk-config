@@ -265,11 +265,19 @@ static void led_send_work_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(led_send_work, led_send_work_handler);
 
 static void led_send_work_handler(struct k_work *work) {
-    bool precision = zmk_keymap_layer_active(DT_PROP(LED_NODE, precision_layer));
+    uint32_t mode = TB_LED_NORMAL;
+#if DT_NODE_HAS_PROP(LED_NODE, mouse_layer)
+    if (zmk_keymap_layer_active(DT_PROP(LED_NODE, mouse_layer))) {
+        mode = TB_LED_MOUSE;
+    } else
+#endif
+        if (zmk_keymap_layer_active(DT_PROP(LED_NODE, precision_layer))) {
+        mode = TB_LED_PRECISION;
+    }
 
     struct zmk_behavior_binding binding = {
         .behavior_dev = DEVICE_DT_NAME(LED_NODE),
-        .param1 = precision ? TB_LED_PRECISION : TB_LED_NORMAL,
+        .param1 = mode,
     };
     struct zmk_behavior_binding_event event = {
         .layer = 0,

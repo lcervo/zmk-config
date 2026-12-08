@@ -16,7 +16,8 @@ config PIM447_STATUS_LED
     bool "Show mode and battery state on the trackball LED"
     default y
     help
-      Blue normally, green while the central's precision layer is on (needs
+      Blue normally, green while the central's precision layer is on, purple
+      in mouse lock (needs
       a &tb_led node), red blinking at 10% battery or less (fast at 5%).
       See drivers/input/pim447_status.c.
 
