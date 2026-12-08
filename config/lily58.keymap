@@ -147,7 +147,7 @@
         };
 
         layer_narf_vertical {
-            // Narfpad turned 90 degrees clockwise (knob top left instead of
+            // Narfpad turned on its side (knob top left instead of
             // bottom left): same functions in the same places as you see
             // them. Toggled with Fn+Paste; remembered across restarts
             // (persistent_layers below).
@@ -159,16 +159,16 @@
 &trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
                      &trans &trans &trans &trans          &trans &trans &trans &trans
 // narfpad keys as wired, row by row
-&kp LEFT   &kp DOWN  &kp RIGHT
-&kp HOME   &kp UP    &kp END
-&kp LC(C)  &kp LC(X) &kp LC(V)
+&kp LC(V)  &kp LC(X) &kp LC(C)
+&kp END    &kp UP    &kp HOME
+&kp RIGHT  &kp DOWN  &kp LEFT
 &trans
             >;
         };
 
         layer_narf_vertical_fn {
-            // Fn while vertical (conditional layer): Fn+Paste, now on the
-            // bottom-right key, switches back to horizontal.
+            // Fn while vertical (conditional layer): Fn+Paste (still bottom
+            // left as you look at it) switches back to horizontal.
             display-name = "Narf vert Fn";
             bindings = <
 &trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
@@ -176,9 +176,9 @@
 &trans &trans &trans &trans &trans &trans                                        &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans          &trans &trans &trans &trans &trans &trans &trans
                      &trans &trans &trans &trans          &trans &trans &trans &trans
+&tog NARF_V &trans &trans
 &trans &trans &trans
 &trans &trans &trans
-&trans &trans &tog NARF_V
 &trans
             >;
         };
