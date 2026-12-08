@@ -105,14 +105,18 @@ struct pim447_data {
 #define PIM447_RECOVER_AFTER_ERRORS 20
 
 /* While reads keep failing (e.g. the chip has no power: a stuck bus makes
- * every transfer wait for the I2C timeout), poll this slowly instead. */
+ * every transfer wait for the I2C timeout), poll this slowly instead, once
+ * this many reads in a row have failed (a single glitch keeps full speed). */
 #define PIM447_ERROR_POLL_MS 1000
+#define PIM447_SLOW_POLL_AFTER_ERRORS 3
 
-/* Own low-priority work queue: a slow or failing I2C transfer must never
- * hold up the system work queue, which also scans the keys (a stalled queue
- * showed up as keys arriving seconds late and auto-repeating). */
+/* Own work queue: a slow or failing I2C transfer must never hold up the
+ * system work queue, which also scans the keys (a stalled queue showed up as
+ * keys arriving seconds late and auto-repeating). Same priority as the system
+ * work queue, so polling isn't delayed; a waiting I2C transfer sleeps, so it
+ * doesn't block other threads. */
 #define PIM447_WORKQ_STACK_SIZE 1024
-#define PIM447_WORKQ_PRIORITY K_LOWEST_APPLICATION_THREAD_PRIO
+#define PIM447_WORKQ_PRIORITY CONFIG_SYSTEM_WORKQUEUE_PRIORITY
 K_THREAD_STACK_DEFINE(pim447_workq_stack, PIM447_WORKQ_STACK_SIZE);
 static struct k_work_q pim447_workq;
 static bool pim447_workq_started;
@@ -425,8 +429,9 @@ static void pim447_work_handler(struct k_work *work)
             pim447_report(dev, dx, dy, btn_state);
         }
         k_work_reschedule_for_queue(&pim447_workq, dwork,
-                                    K_MSEC(ret < 0 ? PIM447_ERROR_POLL_MS
-                                                   : cfg->poll_interval_ms));
+                                    K_MSEC(data->read_errors >= PIM447_SLOW_POLL_AFTER_ERRORS
+                                               ? PIM447_ERROR_POLL_MS
+                                               : cfg->poll_interval_ms));
     }
 }
 
