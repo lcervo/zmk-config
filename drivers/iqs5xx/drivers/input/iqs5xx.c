@@ -162,8 +162,9 @@ static void iqs5xx_button_release_work_handler(struct k_work *work) {
 
     // TODO: This loop should only deactivate one button.
     // Log a warning when that is not the case.
-    for (int i = 0; i < 3; i++) {
-        LOG_INF("Releasing synthetic button");
+    /* lily58 fork: 5 buttons (swipes press back/forward, 4 and 5). */
+    for (int i = 0; i < 5; i++) {
+        LOG_DBG("Releasing synthetic button");
         if (data->buttons_pressed & BIT(i)) {
             input_report_key(data->dev, INPUT_BTN_0 + i, 0, true, K_FOREVER);
             // Turn off the bit.
@@ -262,6 +263,14 @@ static void iqs5xx_work_handler(struct k_work *work) {
     } else if (gesture_events_1 & IQS5XX_TWO_FINGER_TAP) {
         button_pressed = true;
         button_code = INPUT_BTN_1;
+    } else if (config->swipe_x && (gesture_events_0 & IQS5XX_SWIPE_RIGHT)) {
+        /* lily58 fork: one-finger flick to the right = back (mouse button
+         * 4), to the left = forward (5), as on a Mac trackpad. */
+        button_pressed = true;
+        button_code = INPUT_BTN_3;
+    } else if (config->swipe_x && (gesture_events_0 & IQS5XX_SWIPE_LEFT)) {
+        button_pressed = true;
+        button_code = INPUT_BTN_4;
     }
 
     bool hold_became_active = (gesture_events_0 & IQS5XX_PRESS_AND_HOLD) && !data->active_hold;
@@ -437,6 +446,7 @@ static int iqs5xx_setup_device(const struct device *dev) {
     uint8_t single_finger_gestures = 0;
     single_finger_gestures |= config->one_finger_tap ? IQS5XX_SINGLE_TAP : 0;
     single_finger_gestures |= config->press_and_hold ? IQS5XX_PRESS_AND_HOLD : 0;
+    single_finger_gestures |= config->swipe_x ? (IQS5XX_SWIPE_LEFT | IQS5XX_SWIPE_RIGHT) : 0;
     // Configure single finger gestures.
     ret = iqs5xx_write_reg8(dev, IQS5XX_SINGLE_FINGER_GESTURES_CONF, single_finger_gestures);
     if (ret < 0) {
@@ -661,6 +671,7 @@ static int iqs5xx_init(const struct device *dev) {
         .natural_scroll_y = DT_INST_PROP(n, natural_scroll_y),                                     \
         .press_and_hold_time = DT_INST_PROP_OR(n, press_and_hold_time, 250),                       \
         .tap_time = DT_INST_PROP_OR(n, tap_time, 0),                                               \
+        .swipe_x = DT_INST_PROP(n, swipe_x),                                                       \
         .tap_distance = DT_INST_PROP_OR(n, tap_distance, 0),                                       \
         .switch_xy = DT_INST_PROP(n, switch_xy),                                                   \
         .flip_x = DT_INST_PROP(n, flip_x),                                                         \

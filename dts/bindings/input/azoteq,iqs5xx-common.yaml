@@ -32,6 +32,12 @@ properties:
       Furthest a finger may move (trackpad pixels) during a tap or before a
       press and hold registers. Leave out for the chip default.
 
+  swipe-x:
+    type: boolean
+    description: |
+      One-finger flick to the right = back (mouse button 4), to the left =
+      forward (mouse button 5).
+
   two-finger-tap:
     type: boolean
     description: "Register two finger tap gestures and report them as a right click"

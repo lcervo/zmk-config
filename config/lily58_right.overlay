@@ -62,6 +62,9 @@
          * a few pixels every report, which cancelled taps and holds. */
         tap-time = <200>;
         tap-distance = <100>;
+
+        /* Quick one-finger flick right = back, left = forward (browser). */
+        swipe-x;
         scroll;
 
         /* Mounted so that its X runs right to left. */

@@ -131,6 +131,8 @@ struct iqs5xx_config {
     /* 0 = leave the chip default (lily58 fork). */
     uint16_t tap_time;
     uint16_t tap_distance;
+    /* One-finger left/right swipe = back/forward (lily58 fork). */
+    bool swipe_x;
 
     // Scrolling configuration.
     bool scroll;
