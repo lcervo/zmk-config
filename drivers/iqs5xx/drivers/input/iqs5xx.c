@@ -444,6 +444,23 @@ static int iqs5xx_setup_device(const struct device *dev) {
         return ret;
     }
 
+    /* lily58 fork: how long and how far a touch may last/move and still
+     * be a tap (and, followed by the hold time, a press and hold). */
+    if (config->tap_time > 0) {
+        ret = iqs5xx_write_reg16(dev, IQS5XX_TAP_TIME, config->tap_time);
+        if (ret < 0) {
+            LOG_ERR("Failed to configure the tap time: %d", ret);
+            return ret;
+        }
+    }
+    if (config->tap_distance > 0) {
+        ret = iqs5xx_write_reg16(dev, IQS5XX_TAP_DISTANCE, config->tap_distance);
+        if (ret < 0) {
+            LOG_ERR("Failed to configure the tap distance: %d", ret);
+            return ret;
+        }
+    }
+
     // Configure the hold time for the press and hold gesture.
     ret = iqs5xx_write_reg16(dev, IQS5XX_HOLD_TIME, config->press_and_hold_time);
     if (ret < 0) {
@@ -643,6 +660,8 @@ static int iqs5xx_init(const struct device *dev) {
         .natural_scroll_x = DT_INST_PROP(n, natural_scroll_x),                                     \
         .natural_scroll_y = DT_INST_PROP(n, natural_scroll_y),                                     \
         .press_and_hold_time = DT_INST_PROP_OR(n, press_and_hold_time, 250),                       \
+        .tap_time = DT_INST_PROP_OR(n, tap_time, 0),                                               \
+        .tap_distance = DT_INST_PROP_OR(n, tap_distance, 0),                                       \
         .switch_xy = DT_INST_PROP(n, switch_xy),                                                   \
         .flip_x = DT_INST_PROP(n, flip_x),                                                         \
         .flip_y = DT_INST_PROP(n, flip_y),                                                         \

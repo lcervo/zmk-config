@@ -88,6 +88,9 @@
 // Hold time + tap time is used as
 // a threshold for the press and
 // hold gesture.
+/* Tap time and tap distance (uint16, ms / pixels): lily58 fork. */
+#define IQS5XX_TAP_TIME 0x06B9
+#define IQS5XX_TAP_DISTANCE 0x06BB
 #define IQS5XX_HOLD_TIME 0x06BD
 // TODO: Make hold time configurable with KConfig.
 
@@ -125,6 +128,9 @@ struct iqs5xx_config {
     bool press_and_hold;
     bool two_finger_tap;
     uint16_t press_and_hold_time;
+    /* 0 = leave the chip default (lily58 fork). */
+    uint16_t tap_time;
+    uint16_t tap_distance;
 
     // Scrolling configuration.
     bool scroll;

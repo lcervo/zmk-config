@@ -58,6 +58,10 @@
         two-finger-tap;
         press-and-hold;
         press-and-hold-time = <250>;
+        /* More forgiving than the chip defaults: a resting finger drifts
+         * a few pixels every report, which cancelled taps and holds. */
+        tap-time = <200>;
+        tap-distance = <100>;
         scroll;
 
         /* Mounted so that its X runs right to left. */
