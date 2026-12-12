@@ -16,15 +16,22 @@
         #address-cells = <1>;
         #size-cells = <0>;
 
-        /* Must match the node of the same name and reg in lily58_right.overlay. */
-        trackball_split: trackball_split@0 {
-            compatible = "zmk,input-split";
-            reg = <0>;
-        };
+        /*
+         * Numbered from 1, not 0: ZMK v0.3.0's central (split/bluetooth/
+         * central.c) treats reg 0 as "not discovered yet", so with two split
+         * inputs it mixes up their subscriptions and the second one's events
+         * never arrive.
+         */
 
-        trackpad_split: trackpad_split@1 {
+        /* Must match the node of the same name and reg in lily58_right.overlay. */
+        trackball_split: trackball_split@1 {
             compatible = "zmk,input-split";
             reg = <1>;
+        };
+
+        trackpad_split: trackpad_split@2 {
+            compatible = "zmk,input-split";
+            reg = <2>;
         };
     };
 
