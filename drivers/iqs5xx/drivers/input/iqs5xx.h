@@ -152,6 +152,8 @@ struct iqs5xx_data {
     /* Reset + configure the chip; retried until it answers (lily58 fork). */
     struct k_work_delayable setup_work;
     uint16_t setup_attempts;
+    /* Next setup skips the reset pulse (the chip has just reset itself). */
+    bool skip_reset_pulse;
     // TODO: Pack flags into a bitfield to save space.
     bool initialized;
     // Flag to indicate if the button was pressed in a previous cycle.

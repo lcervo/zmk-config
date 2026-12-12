@@ -219,12 +219,18 @@ static void iqs5xx_work_handler(struct k_work *work) {
     rel_x = (int16_t)((buf[5] << 8) | buf[6]);
     rel_y = (int16_t)((buf[7] << 8) | buf[8]);
 
+    LOG_DBG("events %02x %02x info %02x %02x fingers %d rel %d,%d", gesture_events_0,
+            gesture_events_1, sys_info_0, sys_info_1, buf[4], rel_x, rel_y);
+
     if (sys_info_0 & IQS5XX_SHOW_RESET) {
         /* lily58 fork: a reset chip has lost its configuration (gestures,
          * axes), so set it up again rather than only acknowledging. */
         LOG_WRN("Device reset detected, configuring it again");
         data->initialized = false;
         data->setup_attempts = 0;
+        /* No reset pulse this time: pulsing would make the chip report a
+         * reset again, and again, and never get to work. */
+        data->skip_reset_pulse = true;
         k_work_reschedule_for_queue(&iqs5xx_workq, &data->setup_work, K_NO_WAIT);
         return;
     }
@@ -494,7 +500,7 @@ static void iqs5xx_setup_work_handler(struct k_work *work) {
     data->initialized = false;
     data->setup_attempts++;
 
-    if (config->reset_gpio.port) {
+    if (config->reset_gpio.port && !data->skip_reset_pulse) {
         // Reset the device.
         // Hold NRST asserted for 10ms (datasheet specifies >=150us), then
         // release and wait 250ms for the chip's internal ATI calibration
@@ -505,15 +511,31 @@ static void iqs5xx_setup_work_handler(struct k_work *work) {
         k_msleep(250);
     }
 
+    data->skip_reset_pulse = false;
+
     // Wait for device to be ready.
     k_msleep(100);
 
+    /* Talk to the chip during a communication window (RDY high): until
+     * setup it streams, so RDY pulses every report cycle (~10 ms). */
+    bool rdy_seen = false;
+    for (int i = 0; i < 100; i++) {
+        if (gpio_pin_get_dt(&config->rdy_gpio) > 0) {
+            rdy_seen = true;
+            break;
+        }
+        k_msleep(1);
+    }
+
     ret = iqs5xx_setup_device(dev);
     if (ret < 0) {
-        /* Not plugged in (or not powered yet): try again later. Log only
-         * the first failure so an absent trackpad doesn't flood the log. */
-        if (data->setup_attempts == 1) {
-            LOG_INF("IQS5xx trackpad not answering (%d), will keep trying", ret);
+        /* Not plugged in (or not powered yet): try again later. Log the
+         * first few failures only, so an absent trackpad doesn't flood
+         * the log. */
+        if (data->setup_attempts <= 3) {
+            LOG_WRN("IQS5xx trackpad not answering (attempt %d, err %d, RDY %s), will keep "
+                    "trying",
+                    data->setup_attempts, ret, rdy_seen ? "seen" : "never high");
         }
         k_work_reschedule_for_queue(
             &iqs5xx_workq, &data->setup_work,
@@ -526,7 +548,8 @@ static void iqs5xx_setup_work_handler(struct k_work *work) {
     data->scroll_x_acc = 0;
     data->scroll_y_acc = 0;
     data->initialized = true;
-    LOG_INF("IQS5xx trackpad initialized (attempt %d)", data->setup_attempts);
+    LOG_INF("IQS5xx trackpad initialized (attempt %d, RDY %s)", data->setup_attempts,
+            rdy_seen ? "seen" : "never high");
 
     /* A RDY edge during setup was ignored: if the chip is already waiting
      * for us, read it now, or it would never raise RDY again. */

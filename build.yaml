@@ -12,6 +12,13 @@ include:
     cmake-args: -DCONFIG_ZMK_STUDIO=y
   - board: nice_nano_v2
     shield: lily58_right
+  # Same, plus a log over USB (serial port) for finding faults, e.g. the
+  # trackpad. Works as a normal right half too, just uses more battery.
+  - board: nice_nano_v2
+    shield: lily58_right
+    snippet: zmk-usb-logging
+    cmake-args: -DCONFIG_INPUT_LOG_LEVEL_DBG=y
+    artifact-name: lily58_right_DEBUG-nice_nano_v2-zmk
   # Narfpad as a third part of the Lily58 (its keys are in lily58.keymap).
   # The plain "narfpad" build above is the standalone version.
   - board: seeeduino_xiao_ble
