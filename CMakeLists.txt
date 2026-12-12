@@ -29,3 +29,8 @@ if(CONFIG_ZMK_LAYER_ORDER_REPAIR)
     zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
     zephyr_library_sources(src/layer_order_repair.c)
 endif()
+
+if(CONFIG_ZMK_INPUT_MERGE)
+    zephyr_library_named(zmk_input_merge)
+    zephyr_library_sources(src/input_merge.c)
+endif()

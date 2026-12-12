@@ -56,3 +56,11 @@ config ZMK_PERSISTENT_LAYERS
       Layers listed in a "zmk,persistent-layers" node (keymap) are saved
       when they change and switched back on at boot. See
       src/persistent_layers.c.
+
+config ZMK_INPUT_MERGE
+    bool "Merge several input devices into one (for a single split input)"
+    default y
+    depends on DT_HAS_ZMK_INPUT_MERGE_ENABLED
+    depends on INPUT
+    help
+      See src/input_merge.c.

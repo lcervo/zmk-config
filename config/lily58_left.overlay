@@ -17,37 +17,14 @@
         #size-cells = <0>;
 
         /*
-         * Numbered from 1, not 0: ZMK v0.3.0's central (split/bluetooth/
-         * central.c) treats reg 0 as "not discovered yet", so with two split
-         * inputs it mixes up their subscriptions and the second one's events
-         * never arrive.
+         * Trackball and trackpad (right half) arrive merged into one pointer
+         * (see lily58_right.overlay), so everything below applies to both.
+         * Must match the node of the same name and reg in
+         * lily58_right.overlay.
          */
-
-        /* Must match the node of the same name and reg in lily58_right.overlay. */
         trackball_split: trackball_split@1 {
             compatible = "zmk,input-split";
             reg = <1>;
-        };
-
-        trackpad_split: trackpad_split@2 {
-            compatible = "zmk,input-split";
-            reg = <2>;
-        };
-    };
-
-    /*
-     * TPS43 trackpad: movement 1:1 (the &tbt speed keys tune the trackball
-     * only). Taps, two-finger tap and two-finger scroll come from the
-     * trackpad itself (lily58_right.overlay).
-     */
-    trackpad_listener: trackpad_listener {
-        compatible = "zmk,input-listener";
-        device = <&trackpad_split>;
-
-        /* Precision layer (toggle Fn+V / V in mouse lock): a quarter speed. */
-        precision {
-            layers = <PRECISION>;
-            input-processors = <&zip_xy_scaler 1 4>;
         };
     };
 
