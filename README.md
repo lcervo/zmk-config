@@ -6,6 +6,10 @@ Firmware: [Actions](../../actions) → the latest green run → **firmware** zip
 holds the keymap, so key changes only need `lily58_left …` flashed.
 
 ## Base
+The 3 buttons under the left screen are left / middle / right click on every layer.
+Right half: PIM447 trackball **or** TPS43 trackpad (swap with the half switched off).
+Trackpad: tap = left click, two-finger tap = right click, tap and hold then move = drag,
+two fingers = scroll.
 ![Base layer](docs/keymap/base.png)
 
 ## Function (hold Fn)
