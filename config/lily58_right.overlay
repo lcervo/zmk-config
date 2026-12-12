@@ -60,11 +60,13 @@
         press-and-hold-time = <250>;
         scroll;
 
+        /* Mounted so that its X runs right to left. */
+        flip-x;
+
         /*
          * If the pointer or scrolling goes the wrong way, uncomment what
          * fixes it:
          * switch-xy;
-         * flip-x;
          * flip-y;
          * natural-scroll-y;
          * natural-scroll-x;
