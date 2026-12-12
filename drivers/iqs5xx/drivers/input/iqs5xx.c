@@ -247,6 +247,34 @@ static void iqs5xx_work_handler(struct k_work *work) {
         LOG_WRN("Chip reports RR_MISSED — sample dropped");
     }
 
+    /*
+     * lily58 fork: laptop-style tap-and-drag. A tap presses the left button
+     * and holds it for tap_drag_window before releasing it (see below). If a
+     * finger touches down again within that window, the button stays held
+     * while it moves, and is released when the finger lifts.
+     */
+    uint8_t fingers = buf[4];
+    bool touch_started = fingers > 0 && data->prev_fingers == 0;
+    data->prev_fingers = fingers;
+
+    if (touch_started && config->tap_drag_window > 0 &&
+        (data->buttons_pressed & BIT(0)) && !data->tap_dragging) {
+        k_work_cancel_delayable(&data->button_release_work);
+        data->tap_dragging = true;
+        LOG_DBG("tap-drag: holding the left button");
+    }
+    if (data->tap_dragging && fingers == 0) {
+        input_report_key(dev, INPUT_BTN_0, 0, true, K_FOREVER);
+        data->buttons_pressed &= ~BIT(0);
+        data->tap_dragging = false;
+        LOG_DBG("tap-drag: released");
+    }
+    if (fingers < 2) {
+        /* A two-finger swipe ends when the fingers lift. */
+        data->swipe_acc = 0;
+        data->swipe_fired = false;
+    }
+
     bool tp_movement = (sys_info_1 & IQS5XX_TP_MOVEMENT) != 0;
     bool scroll = (gesture_events_1 & IQS5XX_SCROLL) != 0;
     if (!scroll) {
@@ -263,14 +291,6 @@ static void iqs5xx_work_handler(struct k_work *work) {
     } else if (gesture_events_1 & IQS5XX_TWO_FINGER_TAP) {
         button_pressed = true;
         button_code = INPUT_BTN_1;
-    } else if (config->swipe_x && (gesture_events_0 & IQS5XX_SWIPE_RIGHT)) {
-        /* lily58 fork: one-finger flick to the right = back (mouse button
-         * 4), to the left = forward (5), as on a Mac trackpad. */
-        button_pressed = true;
-        button_code = INPUT_BTN_3;
-    } else if (config->swipe_x && (gesture_events_0 & IQS5XX_SWIPE_LEFT)) {
-        button_pressed = true;
-        button_code = INPUT_BTN_4;
     }
 
     bool hold_became_active = (gesture_events_0 & IQS5XX_PRESS_AND_HOLD) && !data->active_hold;
@@ -294,18 +314,43 @@ static void iqs5xx_work_handler(struct k_work *work) {
         // Cancel any pending release.
         k_work_cancel_delayable(&data->button_release_work);
 
+        // A button still held from an earlier tap: release it first, so a
+        // quick second tap is a proper double click.
+        if (data->buttons_pressed & BIT(button_code - INPUT_BTN_0)) {
+            input_report_key(dev, button_code, 0, true, K_FOREVER);
+            data->buttons_pressed &= ~BIT(button_code - INPUT_BTN_0);
+        }
+
         // Press the button immediately.
         input_report_key(dev, button_code, 1, true, K_FOREVER);
         data->buttons_pressed |= BIT(button_code - INPUT_BTN_0);
 
-        // Schedule release after 100ms.
-        k_work_schedule_for_queue(&iqs5xx_workq, &data->button_release_work, K_MSEC(100));
+        // Release it later: for a left-button tap after the tap-drag window
+        // (a touch within it turns the tap into a drag), otherwise 100 ms.
+        uint16_t hold_ms = (button_code == INPUT_BTN_0 && config->tap_drag_window > 0)
+                               ? config->tap_drag_window
+                               : 100;
+        k_work_schedule_for_queue(&iqs5xx_workq, &data->button_release_work, K_MSEC(hold_ms));
     } else if (scroll) {
         // TODO: Expose this divisor.
         int16_t scroll_div = 32;
 
         // Only one scrolling direction is valid at a time.
         // End the communication right after reporting the movement.
+        if (rel_x != 0 && config->swipe_x) {
+            /* lily58 fork: two fingers sideways = back/forward (mouse
+             * buttons 4/5) once per swipe, instead of horizontal scroll.
+             * Fingers moving right = back, as on a Mac trackpad. */
+            data->swipe_acc += rel_x;
+            if (!data->swipe_fired && abs(data->swipe_acc) >= config->swipe_distance) {
+                uint16_t code = data->swipe_acc > 0 ? INPUT_BTN_3 : INPUT_BTN_4;
+                LOG_DBG("two-finger swipe: %s", data->swipe_acc > 0 ? "back" : "forward");
+                input_report_key(dev, code, 1, true, K_FOREVER);
+                input_report_key(dev, code, 0, true, K_FOREVER);
+                data->swipe_fired = true;
+            }
+            goto end_comm;
+        }
         if (rel_x != 0) {
             // By default the x axis is already "natural".
             if (!config->natural_scroll_x) {
@@ -446,7 +491,6 @@ static int iqs5xx_setup_device(const struct device *dev) {
     uint8_t single_finger_gestures = 0;
     single_finger_gestures |= config->one_finger_tap ? IQS5XX_SINGLE_TAP : 0;
     single_finger_gestures |= config->press_and_hold ? IQS5XX_PRESS_AND_HOLD : 0;
-    single_finger_gestures |= config->swipe_x ? (IQS5XX_SWIPE_LEFT | IQS5XX_SWIPE_RIGHT) : 0;
     // Configure single finger gestures.
     ret = iqs5xx_write_reg8(dev, IQS5XX_SINGLE_FINGER_GESTURES_CONF, single_finger_gestures);
     if (ret < 0) {
@@ -672,6 +716,8 @@ static int iqs5xx_init(const struct device *dev) {
         .press_and_hold_time = DT_INST_PROP_OR(n, press_and_hold_time, 250),                       \
         .tap_time = DT_INST_PROP_OR(n, tap_time, 0),                                               \
         .swipe_x = DT_INST_PROP(n, swipe_x),                                                       \
+        .swipe_distance = DT_INST_PROP_OR(n, swipe_distance, 200),                                 \
+        .tap_drag_window = DT_INST_PROP_OR(n, tap_drag_window, 0),                                 \
         .tap_distance = DT_INST_PROP_OR(n, tap_distance, 0),                                       \
         .switch_xy = DT_INST_PROP(n, switch_xy),                                                   \
         .flip_x = DT_INST_PROP(n, flip_x),                                                         \

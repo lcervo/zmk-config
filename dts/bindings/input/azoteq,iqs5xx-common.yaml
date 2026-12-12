@@ -35,8 +35,21 @@ properties:
   swipe-x:
     type: boolean
     description: |
-      One-finger flick to the right = back (mouse button 4), to the left =
-      forward (mouse button 5).
+      Two fingers moved sideways = back (to the right, mouse button 4) or
+      forward (to the left, mouse button 5), once per swipe, instead of
+      horizontal scrolling.
+
+  swipe-distance:
+    type: int
+    default: 200
+    description: Sideways travel (trackpad pixels) before a two-finger swipe fires.
+
+  tap-drag-window:
+    type: int
+    description: |
+      Laptop-style drag: tap, then touch again within this many ms and move;
+      the left button stays held until the finger lifts. A plain tap's click
+      lasts this long. Leave out to turn it off.
 
   two-finger-tap:
     type: boolean

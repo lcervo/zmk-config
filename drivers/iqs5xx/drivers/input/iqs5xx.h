@@ -131,8 +131,13 @@ struct iqs5xx_config {
     /* 0 = leave the chip default (lily58 fork). */
     uint16_t tap_time;
     uint16_t tap_distance;
-    /* One-finger left/right swipe = back/forward (lily58 fork). */
+    /* Two-finger left/right swipe = back/forward instead of horizontal
+     * scroll, after swipe_distance of travel (lily58 fork). */
     bool swipe_x;
+    uint16_t swipe_distance;
+    /* Tap, then touch again within this many ms and move = drag
+     * (laptop style); 0 = off (lily58 fork). */
+    uint16_t tap_drag_window;
 
     // Scrolling configuration.
     bool scroll;
@@ -167,6 +172,11 @@ struct iqs5xx_data {
     // Flag to indicate if the button was pressed in a previous cycle.
     uint8_t buttons_pressed;
     bool active_hold;
+    /* lily58 fork: laptop-style gestures. */
+    uint8_t prev_fingers;
+    bool tap_dragging;
+    bool swipe_fired;
+    int32_t swipe_acc;
     // Scroll accumulators.
     int16_t scroll_x_acc;
     int16_t scroll_y_acc;
