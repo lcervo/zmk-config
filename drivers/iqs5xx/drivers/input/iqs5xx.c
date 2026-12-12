@@ -529,10 +529,10 @@ static void iqs5xx_setup_work_handler(struct k_work *work) {
 
     ret = iqs5xx_setup_device(dev);
     if (ret < 0) {
-        /* Not plugged in (or not powered yet): try again later. Log the
-         * first few failures only, so an absent trackpad doesn't flood
-         * the log. */
-        if (data->setup_attempts <= 3) {
+        /* Not plugged in (or not powered yet): try again later. Log the first
+         * 30 failures (the first minutes, so a USB log opened after boot still
+         * shows them), not forever: an absent trackpad must not flood the log. */
+        if (data->setup_attempts <= 30) {
             LOG_WRN("IQS5xx trackpad not answering (attempt %d, err %d, RDY %s), will keep "
                     "trying",
                     data->setup_attempts, ret, rdy_seen ? "seen" : "never high");
