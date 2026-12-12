@@ -2,6 +2,12 @@
  * Lily58 right (peripheral): Pimoroni PIM447 trackball wired into the old
  * nice!view header. Those holes carry the nice!nano's I2C bus
  * (SI = SDA = P0.17, SCLK = SCL = P0.20); INT is not wired, so the driver polls.
+ *
+ * Azoteq TPS43 trackpad on the same bus (address 0x74, the trackball is
+ * 0x0A), plus RDY on pin 4 (P0.22) and RST on A3 (P0.31). Trackball and
+ * trackpad are swappable: either one (or both) can be plugged in; the
+ * drivers keep looking for an absent one, so swap with the half switched off
+ * and it is found at the next start.
  */
 
 /*
@@ -38,6 +44,32 @@
          * invert-y;
          */
     };
+
+    trackpad: trackpad@74 {
+        compatible = "azoteq,iqs5xx";
+        reg = <0x74>;
+        /* Pull-down: RDY must not float while the trackpad is unplugged. */
+        rdy-gpios = <&pro_micro 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+        reset-gpios = <&pro_micro 21 GPIO_ACTIVE_LOW>;
+
+        /* Tap = left click, two-finger tap = right click, tap and hold
+         * then move = drag, two fingers = scroll (both directions). */
+        one-finger-tap;
+        two-finger-tap;
+        press-and-hold;
+        press-and-hold-time = <250>;
+        scroll;
+
+        /*
+         * If the pointer or scrolling goes the wrong way, uncomment what
+         * fixes it:
+         * switch-xy;
+         * flip-x;
+         * flip-y;
+         * natural-scroll-y;
+         * natural-scroll-x;
+         */
+    };
 };
 
 / {
@@ -50,6 +82,13 @@
             compatible = "zmk,input-split";
             reg = <0>;
             device = <&trackball>;
+        };
+
+        /* Must match the node of the same name and reg in lily58_left.overlay. */
+        trackpad_split: trackpad_split@1 {
+            compatible = "zmk,input-split";
+            reg = <1>;
+            device = <&trackpad>;
         };
     };
 };

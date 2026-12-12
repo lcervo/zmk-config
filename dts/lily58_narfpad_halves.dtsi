@@ -27,10 +27,50 @@
     };
 };
 
-/* No encoder on the Lily58 itself. */
+/* No encoder on the Lily58 itself (its pins, A3/A2, are the mouse buttons). */
 &left_encoder {
     status = "disabled";
 };
+
+#ifdef LILY58_LEFT_MOUSE_BUTTONS
+/*
+ * Left half only (config/lily58_left.overlay defines the macro): 3 push
+ * buttons under the nice!view, each from a pin to GND, read directly next
+ * to the key matrix. Positions 68-70 (row 9 of the shared map).
+ */
+/ {
+    chosen {
+        zmk,kscan = &left_kscan;
+    };
+
+    left_kscan: left_kscan {
+        compatible = "zmk,kscan-composite";
+        wakeup-source;
+        rows = <LILY58_NARFPAD_ROWS>;
+        columns = <6>;
+
+        matrix {
+            kscan = <&kscan0>;
+        };
+
+        buttons {
+            kscan = <&left_buttons>;
+            row-offset = <LEFT_BUTTONS_ROW>;
+        };
+    };
+
+    /* Left to right: A3 (P0.31), A2 (P0.29), 4 (P0.22). */
+    left_buttons: left_buttons {
+        compatible = "zmk,kscan-gpio-direct";
+        wakeup-source;
+        input-gpios
+            = <&pro_micro 21 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
+            , <&pro_micro 20 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
+            , <&pro_micro 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
+            ;
+    };
+};
+#endif
 
 &sensors {
     sensors = <&narf_encoder>;
@@ -39,7 +79,8 @@
 /*
  * Key layout shown in ZMK Studio: the Lily58's 58 keys (upstream
  * layouts/kata0510/lily58.dtsi) plus the narfpad (positions 58-66: its 3x3
- * keys, 67: encoder button), drawn to the right of the keyboard.
+ * keys, 67: encoder button), drawn to the right of the keyboard, and the
+ * left half's 3 mouse buttons (68-70), drawn between the halves.
  */
 &kata0510_lily58_layout {
     keys  //                     w   h    x    y     rot    rx    ry
@@ -111,5 +152,8 @@
             , <&key_physical_attrs 100 100 1850  200       0     0     0>
             , <&key_physical_attrs 100 100 1950  200       0     0     0>
             , <&key_physical_attrs 100 100 1850  325       0     0     0>
+            , <&key_physical_attrs 100 100  625   50       0     0     0>
+            , <&key_physical_attrs 100 100  725   50       0     0     0>
+            , <&key_physical_attrs 100 100  825   50       0     0     0>
             ;
 };

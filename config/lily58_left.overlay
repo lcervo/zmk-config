@@ -1,7 +1,11 @@
 /*
- * Lily58 left (central): receives the PIM447 trackball on the right half
- * through the split link and turns it into mouse movement and clicks.
+ * Lily58 left (central): receives the PIM447 trackball and the TPS43
+ * trackpad on the right half (swappable, either can be plugged in) through
+ * the split link and turns them into mouse movement and clicks.
  */
+
+/* 3 mouse buttons under the screen: dts/lily58_narfpad_halves.dtsi. */
+#define LILY58_LEFT_MOUSE_BUTTONS
 
 #include <input/processors.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
@@ -16,6 +20,27 @@
         trackball_split: trackball_split@0 {
             compatible = "zmk,input-split";
             reg = <0>;
+        };
+
+        trackpad_split: trackpad_split@1 {
+            compatible = "zmk,input-split";
+            reg = <1>;
+        };
+    };
+
+    /*
+     * TPS43 trackpad: movement 1:1 (the &tbt speed keys tune the trackball
+     * only). Taps, two-finger tap and two-finger scroll come from the
+     * trackpad itself (lily58_right.overlay).
+     */
+    trackpad_listener: trackpad_listener {
+        compatible = "zmk,input-listener";
+        device = <&trackpad_split>;
+
+        /* Precision layer (toggle Fn+V / V in mouse lock): a quarter speed. */
+        precision {
+            layers = <PRECISION>;
+            input-processors = <&zip_xy_scaler 1 4>;
         };
     };
 

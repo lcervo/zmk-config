@@ -96,6 +96,11 @@ struct pim447_data {
     bool led_pending;
     /* Consecutive failed motion reads; see PIM447_RECOVER_AFTER_ERRORS. */
     uint8_t read_errors;
+    /* A read has succeeded since the last bus recovery. Without one the
+     * trackball is simply not plugged in (it is swappable with the TPS43
+     * trackpad, which shares the bus): don't keep recovering the bus then,
+     * it would disturb the trackpad's transfers. */
+    bool answered;
 };
 
 /* If the nRF resets mid-transfer (flashing, reset button) while the PIM447
@@ -411,14 +416,19 @@ static void pim447_work_handler(struct k_work *work)
     } else {
         ret = pim447_read_motion(dev, &motion);
         if (ret < 0) {
-            if (++data->read_errors >= PIM447_RECOVER_AFTER_ERRORS) {
+            if (data->read_errors < UINT8_MAX) {
+                data->read_errors++;
+            }
+            if (data->answered && data->read_errors >= PIM447_RECOVER_AFTER_ERRORS) {
                 LOG_WRN("%d failed reads, recovering I2C bus", data->read_errors);
                 (void)i2c_recover_bus(cfg->i2c.bus);
                 data->read_errors = 0;
+                data->answered = false;
                 data->led_pending = true; /* chip may have reset too */
             }
         } else {
             data->read_errors = 0;
+            data->answered = true;
         }
         if (ret == 0) {
             int16_t dx_raw, dy_raw;

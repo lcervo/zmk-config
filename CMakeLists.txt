@@ -3,6 +3,7 @@
 zephyr_include_directories(include)
 
 add_subdirectory(drivers/pim447)
+add_subdirectory(drivers/iqs5xx)
 
 if(CONFIG_ZMK_TRACKBALL_TUNE)
     zephyr_library_named(zmk_trackball_tune)

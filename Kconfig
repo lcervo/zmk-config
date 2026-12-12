@@ -1,6 +1,7 @@
 # Kconfig for this zmk-config's Zephyr module (see zephyr/module.yml).
 
 rsource "drivers/pim447/Kconfig"
+rsource "drivers/iqs5xx/Kconfig"
 
 config ZMK_TRACKBALL_TUNE
     bool "Trackball speed adjustable from the keyboard"
