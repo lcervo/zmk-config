@@ -40,6 +40,8 @@ LOG_MODULE_REGISTER(trackball_tune, CONFIG_ZMK_LOG_LEVEL);
 #define DEFAULT_ACCEL DT_PROP(PROC_NODE, default_accel)
 #define ACCEL_STEP DT_PROP(PROC_NODE, accel_step)
 #define MAX_ACCEL DT_PROP(PROC_NODE, max_accel)
+/* Input counts per trackball tick: finer devices send several per tick. */
+#define TICK_SCALE DT_PROP(PROC_NODE, tick_scale)
 
 /* Largest per-event multiplier, in 1/16ths, so a hard flick can't overflow. */
 #define MAX_FACTOR 4096
@@ -146,14 +148,17 @@ static int tune_handle_event(const struct device *dev, struct input_event *event
     int32_t value = event->value;
     int32_t count = abs(value);
 
+    /* Speed and acceleration are per trackball tick; a tick is TICK_SCALE
+     * counts, so a finer device (the trackpad) keeps its full resolution. */
     int32_t factor = tune.speed;
-    if (count > 1) {
-        factor += tune.accel * (count - 1) * (count - 1);
+    if (count > TICK_SCALE) {
+        int32_t over = MIN(count - TICK_SCALE, 64 * TICK_SCALE);
+        factor += tune.accel * over * over / (TICK_SCALE * TICK_SCALE);
     }
     factor = MIN(factor, MAX_FACTOR);
 
     int32_t num = (param1 > 0) ? param1 : 1;
-    int32_t den = 16 * ((param2 > 0) ? param2 : 1);
+    int32_t den = 16 * TICK_SCALE * ((param2 > 0) ? param2 : 1);
 
     /* Drop a leftover from the opposite direction so reversing is immediate. */
     if ((value > 0 && *remainder < 0) || (value < 0 && *remainder > 0)) {

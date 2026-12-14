@@ -69,6 +69,10 @@
         tap-time = <200>;
         tap-distance = <100>;
 
+        /* Report movement from the first pixel (chip default 5 felt like
+         * a dead zone before the pointer started). */
+        stationary-threshold = <1>;
+
         /* Mounted so that its X runs right to left. */
         flip-x;
 
@@ -88,14 +92,17 @@
      * Trackball and trackpad as one pointer, sent to the left half through a
      * single split input: ZMK v0.3.0's central can't subscribe to two input
      * splits on one peripheral (the second one's events never arrive).
-     * Trackpad movement is divided by 6 so that it matches the trackball's
-     * ticks: the left half's default speed (6x) then moves it 1:1, and the
-     * speed/acceleration keys tune both. See src/input_merge.c.
+     * Trackball ticks are multiplied by 6 to match the trackpad's much finer
+     * counts, and the trackpad is sent raw: the left half (&tb_tune,
+     * tick-scale 6) works in sixths of a tick, so the trackpad moves pixel
+     * by pixel instead of in 6-pixel steps. The default speed (6x) moves the
+     * trackpad 1:1, and the speed/acceleration keys tune both.
+     * See src/input_merge.c.
      */
     pointer: pointer {
         compatible = "zmk,input-merge";
         devices = <&trackball &trackpad>;
-        divisors = <1 6>;
+        multipliers = <6 1>;
     };
 
     split_inputs {

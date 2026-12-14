@@ -2,7 +2,8 @@ description: |
   Scales relative X/Y movement by a speed and an acceleration that can be
   changed at runtime with the &tbt behavior (values are saved to flash).
 
-    out = in * (speed + accel * (|in| - 1)^2) / 16 * param1 / param2
+    t = |in| / tick-scale   (movement in trackball ticks)
+    out = in / tick-scale * (speed + accel * (t - 1)^2) / 16 * param1 / param2
 
   speed and accel are in sixteenths (speed 96 = 6x). Fractions carry over
   between events, so slow movement stays smooth. Use param1/param2 for a
@@ -36,3 +37,10 @@ properties:
   max-accel:
     type: int
     default: 64
+  tick-scale:
+    type: int
+    default: 1
+    description: |
+      Input counts per trackball tick. With a finer device on the same input
+      (a trackpad), send the trackball multiplied by this and the trackpad
+      raw: the pointer then moves in fractions of a tick, not whole ticks.

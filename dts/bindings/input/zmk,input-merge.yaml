@@ -2,7 +2,7 @@ description: |
   Merges several input devices into one, so a split peripheral can send them
   all through a single zmk,input-split (ZMK v0.3.0's central can't subscribe
   to two input splits on one peripheral). REL_X/REL_Y of each source can be
-  divided first, with the remainder kept, to bring them to a common scale.
+  multiplied and/or divided (remainder kept) to bring them to a common scale.
   See src/input_merge.c.
 
 compatible: "zmk,input-merge"
@@ -18,3 +18,9 @@ properties:
     description: |
       One per entry of devices: REL_X/REL_Y of that device are divided by it
       (1 = unchanged). Default: all 1.
+
+  multipliers:
+    type: array
+    description: |
+      One per entry of devices: REL_X/REL_Y of that device are multiplied by
+      it (before any divisor). Default: all 1.

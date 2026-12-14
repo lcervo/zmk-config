@@ -42,14 +42,14 @@
 
         /*
          * Fn+F held (or F in mouse lock): the ball scrolls. Roll down = page
-         * down; 2 ticks per notch. Plain Fn leaves the pointer moving, so
-         * Fn+A + roll drags.
+         * down; 2 ticks per notch (12 counts: the ball arrives x6). Plain
+         * Fn leaves the pointer moving, so Fn+A + roll drags.
          */
         scroll {
             layers = <SCROLL>;
             input-processors = <&zip_xy_to_scroll_mapper
                                 &zip_scroll_transform INPUT_TRANSFORM_Y_INVERT
-                                &zip_scroll_scaler 1 2>;
+                                &zip_scroll_scaler 1 12>;
         };
 
         /* Precision layer (toggle Fn+V): a quarter of the tuned speed. */

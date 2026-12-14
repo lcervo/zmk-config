@@ -13,6 +13,9 @@
     tb_tune: trackball_tune_processor {
         compatible = "zmk,input-processor-trackball-tune";
         #input-processor-cells = <2>;
+        // The right half sends trackball ticks x6 and trackpad counts raw
+        // (lily58_right.overlay), so the trackpad keeps its full resolution.
+        tick-scale = <6>;
     };
 
     behaviors {
