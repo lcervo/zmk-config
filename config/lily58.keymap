@@ -16,6 +16,8 @@
         // The right half sends trackball ticks x6 and trackpad counts raw
         // (lily58_right.overlay), so the trackpad keeps its full resolution.
         tick-scale = <6>;
+        // No acceleration by default (also after Fn+Tab reset).
+        default-accel = <0>;
     };
 
     behaviors {
