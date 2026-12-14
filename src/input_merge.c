@@ -65,11 +65,11 @@ static void merge_forward(const struct device *merge, struct merge_source *src,
     INPUT_CALLBACK_DEFINE(DEVICE_DT_GET(DT_INST_PHANDLE_BY_IDX(n, devices, i)), merge_cb_##n##_##i);
 
 #define MERGE_INST(n)                                                                              \
-    BUILD_ASSERT(!DT_INST_NODE_HAS_PROP(n, divisors) ||                                            \
-                     DT_INST_PROP_LEN(n, divisors) == DT_INST_PROP_LEN(n, devices),                \
+    BUILD_ASSERT(DT_INST_PROP_LEN_OR(n, divisors, DT_INST_PROP_LEN(n, devices)) ==                 \
+                     DT_INST_PROP_LEN(n, devices),                                                 \
                  "input-merge: one divisor per device");                                           \
-    BUILD_ASSERT(!DT_INST_NODE_HAS_PROP(n, multipliers) ||                                         \
-                     DT_INST_PROP_LEN(n, multipliers) == DT_INST_PROP_LEN(n, devices),             \
+    BUILD_ASSERT(DT_INST_PROP_LEN_OR(n, multipliers, DT_INST_PROP_LEN(n, devices)) ==              \
+                     DT_INST_PROP_LEN(n, devices),                                                 \
                  "input-merge: one multiplier per device");                                        \
     static struct merge_source merge_sources_##n[] = {                                             \
         LISTIFY(DT_INST_PROP_LEN(n, devices), MERGE_SOURCE_INIT, (, ), n)};                        \
