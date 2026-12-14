@@ -69,9 +69,8 @@
         tap-time = <200>;
         tap-distance = <100>;
 
-        /* Report movement from the first pixel (chip default 5 felt like
-         * a dead zone before the pointer started). */
-        stationary-threshold = <1>;
+        /* Filtering (bottom-beta, stationary-threshold) is left at the
+         * chip's own values, as QMK does; every report rate is 10 ms. */
 
         /* Mounted so that its X runs right to left. */
         flip-x;

@@ -14,6 +14,9 @@
 /* Active mode report rate (uint16, ms). Chip default 10 = 100Hz. Lowering
  * to 5-7 ms gives 140-200Hz for smoother tracking under fast motion. */
 #define IQS5XX_REPORT_RATE_ACTIVE 0x057A
+/* lily58 fork: the next modes' rates follow, 2 bytes each (as in QMK). */
+#define IQS5XX_REPORT_RATE_IDLE_TOUCH 0x057C
+#define IQS5XX_REPORT_RATE_IDLE 0x057E
 
 #define IQS5XX_END_COMM_WINDOW 0xEEEE
 
@@ -150,8 +153,9 @@ struct iqs5xx_config {
     bool flip_y;
 
     // Sensitivity. configuration.
-    uint8_t bottom_beta;
-    uint8_t stationary_threshold;
+    /* lily58 fork: -1 = not set, keep the chip's own (Azoteq) value. */
+    int16_t bottom_beta;
+    int16_t stationary_threshold;
 
     // Active-mode report rate in ms; 0 = leave chip at default.
     uint16_t report_rate_active_ms;

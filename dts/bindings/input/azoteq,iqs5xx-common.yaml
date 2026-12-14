@@ -85,18 +85,19 @@ properties:
       Amount of filtering applied at slow speeds.
       0: Most filtering, smoother, but laggier.
       255: Least filtering, least smooth, more responsive.
-    default: 5
+      Not set: the chip's own value is kept.
   
   stationary-threshold:
     type: int
     description: |
       How far a finger must move (in pixels) to not be considered stationary.
-    default: 5
+      Not set: the chip's own value is kept.
 
   report-rate-active-ms:
     type: int
     description: |
-      Active-mode report rate in milliseconds — written to register 0x057A.
+      Report rate in milliseconds, written for Active, Idle-Touch and Idle
+      modes (0x057A, 0x057C, 0x057E).
       Lower = higher polling rate = smaller per-sample deltas = smoother tracking
       under fast motion (fewer "straight line" gaps between widely-spaced samples).
       Chip default 10 (100Hz). Set to 0 to skip the register write and leave the

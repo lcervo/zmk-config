@@ -454,24 +454,39 @@ static int iqs5xx_setup_device(const struct device *dev) {
         return ret;
     }
 
-    ret = iqs5xx_write_reg8(dev, IQS5XX_BOTTOM_BETA, config->bottom_beta);
-    if (ret < 0) {
-        LOG_ERR("Failed to set bottom beta: %d", ret);
-        return ret;
-    }
-
-    ret = iqs5xx_write_reg8(dev, IQS5XX_STATIONARY_THRESH, config->stationary_threshold);
-    if (ret < 0) {
-        LOG_ERR("Failed to set bottom stationary threshold: %d", ret);
-        return ret;
-    }
-
-    /* Active-mode report rate. Skipped when 0 to preserve chip default. */
-    if (config->report_rate_active_ms > 0) {
-        ret = iqs5xx_write_reg16(dev, IQS5XX_REPORT_RATE_ACTIVE, config->report_rate_active_ms);
+    /* lily58 fork: only when set. The vendored defaults (bottom beta 5,
+     * threshold 5) filtered slow movement so hard that the finger had to
+     * travel about 1 mm before the pointer moved; QMK leaves both at the
+     * chip's values. */
+    if (config->bottom_beta >= 0) {
+        ret = iqs5xx_write_reg8(dev, IQS5XX_BOTTOM_BETA, config->bottom_beta);
         if (ret < 0) {
-            LOG_ERR("Failed to set active report rate: %d", ret);
+            LOG_ERR("Failed to set bottom beta: %d", ret);
             return ret;
+        }
+    }
+
+    if (config->stationary_threshold >= 0) {
+        ret = iqs5xx_write_reg8(dev, IQS5XX_STATIONARY_THRESH, config->stationary_threshold);
+        if (ret < 0) {
+            LOG_ERR("Failed to set bottom stationary threshold: %d", ret);
+            return ret;
+        }
+    }
+
+    /* Report rate. Skipped when 0 to preserve chip default. lily58 fork:
+     * also for Idle-Touch and Idle, as QMK does: a finger that slows down
+     * drops the chip to Idle-Touch, which reported only every 20 ms. */
+    if (config->report_rate_active_ms > 0) {
+        static const uint16_t rate_regs[] = {IQS5XX_REPORT_RATE_ACTIVE,
+                                             IQS5XX_REPORT_RATE_IDLE_TOUCH,
+                                             IQS5XX_REPORT_RATE_IDLE};
+        for (int i = 0; i < ARRAY_SIZE(rate_regs); i++) {
+            ret = iqs5xx_write_reg16(dev, rate_regs[i], config->report_rate_active_ms);
+            if (ret < 0) {
+                LOG_ERR("Failed to set report rate 0x%04x: %d", rate_regs[i], ret);
+                return ret;
+            }
         }
     }
 
@@ -722,8 +737,8 @@ static int iqs5xx_init(const struct device *dev) {
         .switch_xy = DT_INST_PROP(n, switch_xy),                                                   \
         .flip_x = DT_INST_PROP(n, flip_x),                                                         \
         .flip_y = DT_INST_PROP(n, flip_y),                                                         \
-        .bottom_beta = DT_INST_PROP_OR(n, bottom_beta, 5),                                         \
-        .stationary_threshold = DT_INST_PROP_OR(n, stationary_threshold, 5),                       \
+        .bottom_beta = DT_INST_PROP_OR(n, bottom_beta, -1),                                        \
+        .stationary_threshold = DT_INST_PROP_OR(n, stationary_threshold, -1),                      \
         .report_rate_active_ms = DT_INST_PROP_OR(n, report_rate_active_ms, 10),                    \
     };                                                                                             \
     DEVICE_DT_INST_DEFINE(n, iqs5xx_init, NULL, &iqs5xx_data_##n, &iqs5xx_config_##n, POST_KERNEL, \
