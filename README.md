@@ -15,7 +15,7 @@ move = drag, two fingers = scroll, quick one-finger flick right / left = back / 
 ## Function (hold Fn)
 Fn + A / S / D = left / middle / right click, Fn + F held = scroll, Fn + G = mouse lock,
 Fn + V = precision, Fn + N M , . = trackball speed / acceleration, Fn + Paste = narfpad vertical.
-Fn + Bksp **held for 3 seconds** clears **all** computer pairings (a quick press does nothing; the halves and narfpad stay connected).
+Fn + Ctrl + Shift + Bksp clears **all** computer pairings (Fn + Bksp alone is a normal Backspace; the halves and narfpad stay connected).
 ![Function layer](docs/keymap/fn.png)
 
 ## Mouse lock (Fn + G)
