@@ -181,6 +181,7 @@ struct iqs5xx_data {
     bool tap_dragging;
     bool swipe_fired;
     int32_t swipe_acc;
+    int32_t swipe_y_total; /* |vertical| travel of this two-finger gesture */
     // Scroll accumulators.
     int16_t scroll_x_acc;
     int16_t scroll_y_acc;

@@ -272,6 +272,7 @@ static void iqs5xx_work_handler(struct k_work *work) {
     if (fingers < 2) {
         /* A two-finger swipe ends when the fingers lift. */
         data->swipe_acc = 0;
+        data->swipe_y_total = 0;
         data->swipe_fired = false;
     }
 
@@ -337,19 +338,26 @@ static void iqs5xx_work_handler(struct k_work *work) {
 
         // Only one scrolling direction is valid at a time.
         // End the communication right after reporting the movement.
-        if (rel_x != 0 && config->swipe_x) {
+        if (config->swipe_x) {
             /* lily58 fork: two fingers sideways = back/forward (mouse
              * buttons 4/5) once per swipe, instead of horizontal scroll.
-             * Fingers moving right = back, as on a Mac trackpad. */
+             * Fingers moving right = back, as on a Mac trackpad. Only when
+             * the gesture is mostly sideways: fingers scrolling up/down
+             * always drift a little sideways too, and must keep scrolling. */
             data->swipe_acc += rel_x;
-            if (!data->swipe_fired && abs(data->swipe_acc) >= config->swipe_distance) {
+            data->swipe_y_total += abs(rel_y);
+            if (!data->swipe_fired && abs(data->swipe_acc) >= config->swipe_distance &&
+                abs(data->swipe_acc) > 2 * data->swipe_y_total) {
                 uint16_t code = data->swipe_acc > 0 ? INPUT_BTN_3 : INPUT_BTN_4;
                 LOG_DBG("two-finger swipe: %s", data->swipe_acc > 0 ? "back" : "forward");
                 input_report_key(dev, code, 1, true, K_FOREVER);
                 input_report_key(dev, code, 0, true, K_FOREVER);
                 data->swipe_fired = true;
             }
-            goto end_comm;
+            if (data->swipe_fired) {
+                goto end_comm; /* no scrolling for the rest of a swipe */
+            }
+            rel_x = 0; /* sideways never scrolls: fall through to vertical */
         }
         if (rel_x != 0) {
             // By default the x axis is already "natural".
